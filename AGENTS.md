@@ -60,6 +60,12 @@
   file synchronisation before committing. Keep credentials, uploaded content,
   runtime state and ignored environment copies out of Git. Stage task files
   explicitly and review the staged diff for scope and secrets.
+- For every agent-created commit, use `debjit.shome99@gmail.com` as both author
+  and committer email through a command-scoped override, for example
+  `git -c user.email=debjit.shome99@gmail.com commit ...`. Do not write this
+  preference to local, global or system Git configuration files. Check for
+  inherited `GIT_AUTHOR_EMAIL`/`GIT_COMMITTER_EMAIL` overrides and verify the
+  resulting commit identities. Do not rewrite existing commits unless requested.
 - Push the task branch and create a PR against the current integration branch.
   Include the behaviour change, checks and their outcomes, synced files,
   deployment/migration requirements and remaining work. Use the repository's PR
@@ -124,6 +130,16 @@
   deployment steps does not itself authorise a live deployment.
 
 ## Workspace documentation history
+
+### 2026-12-20: Persist command-scoped commit email preference
+
+- Updated `AGENTS.md` and `GITHUB_SOURCE_SETUP.md` to require the user-selected
+  author/committer email for future commits without changing Git email settings.
+  Existing commit history is preserved.
+- Validation: documentation diff/whitespace and resulting commit identities;
+  `./bin/brew lgtm` is unavailable because this workspace has no `bin/brew`.
+- Deployment: unnecessary; contributor instructions only. No application or
+  sandbox/production files, credentials, hosting runtime or databases changed.
 
 ### 2026-12-20: Require merged prior work before a new date branch
 
