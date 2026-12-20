@@ -3,6 +3,28 @@
 Repository: `https://github.com/shome09/dardinidesigns.git`
 Development branch: `local-development`.
 
+## Required workflow for future sessions
+
+Every change session must commit and push its task changes to this repository
+and open a PR for the user's verification and approval. The persistent rules are
+in [AGENTS.md](AGENTS.md#github-workflow-for-every-change-session).
+
+Fetch first, then branch from the latest `origin/local-development` (or the
+current integration branch if it changes). Use `CDX-YYYY-MM-DD` with the session's
+Asia/Kolkata date, such as `CDX-2026-12-20`. Continue an existing branch only for
+the same task. Separate tasks on the same date use `CDX-YYYY-MM-DD-2`, then `-3`.
+Preserve unrelated work and do not commit directly to the integration branch.
+
+Finish checks, logs and authorised local sandbox/production synchronisation,
+review/stage only task files, commit, push the dated branch and create its PR.
+Describe the behaviour, validation, copied files and deployment requirements in
+the PR. Return its link with the branch and commit. Leave it open for the user;
+do not merge, enable auto-merge or deploy without separate authorisation.
+Ignored environment copies remain local and credentials stay outside Git.
+
+This workflow is authorised for future sessions; only required tool approvals
+or concrete authentication/access blockers should interrupt publication.
+
 ## Clone and configure
 
 ```sh
