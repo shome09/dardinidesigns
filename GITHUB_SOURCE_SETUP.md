@@ -9,11 +9,23 @@ Every change session must commit and push its task changes to this repository
 and open a PR for the user's verification and approval. The persistent rules are
 in [AGENTS.md](AGENTS.md#github-workflow-for-every-change-session).
 
-Fetch first, then branch from the latest `origin/local-development` (or the
-current integration branch if it changes). Use `CDX-YYYY-MM-DD` with the session's
-Asia/Kolkata date, such as `CDX-2026-12-20`. Continue an existing branch only for
-the same task. Separate tasks on the same date use `CDX-YYYY-MM-DD-2`, then `-3`.
-Preserve unrelated work and do not commit directly to the integration branch.
+Before starting a branch for a new date, fetch and verify on GitHub that earlier
+CDX work has been merged into `local-development` (or the current integration
+branch if it changes). A closed-but-unmerged PR or unpublished prior work still
+blocks progress. Warn with the blocking branch/PR and stop before changing files
+or starting the new date branch if earlier work is unmerged or cannot be verified.
+Do not bypass the check with a numbered branch.
+
+Once clear, with a clean working tree, check out the integration branch and pull
+its matching remote branch with `git pull --ff-only`. Create `CDX-YYYY-MM-DD`
+from that updated base using the session's Asia/Kolkata date, such as
+`CDX-2026-12-20`. Stop on divergence or conflicts; preserve unrelated user work.
+Do not commit directly to the integration branch.
+
+This merge gate and pull apply only when starting a branch for a new date.
+Continue the same task/PR on its existing date branch without requiring its PR
+to be merged or automatically pulling the integration branch into it. Separate
+tasks on the same date use `CDX-YYYY-MM-DD-2`, then `-3`.
 
 Finish checks, logs and authorised local sandbox/production synchronisation,
 review/stage only task files, commit, push the dated branch and create its PR.
