@@ -34,6 +34,13 @@ the PR. Return its link with the branch and commit. Leave it open for the user;
 do not merge, enable auto-merge or deploy without separate authorisation.
 Ignored environment copies remain local and credentials stay outside Git.
 
+Use `debjit.shome99@gmail.com` for the author and committer email on every future
+agent-created commit. Apply it per command, for example
+`git -c user.email=debjit.shome99@gmail.com commit ...`; do not change local,
+global or system Git email configuration. Account for any inherited author or
+committer environment overrides and verify the resulting commit identities.
+Do not rewrite previous commits unless the user explicitly requests it.
+
 This workflow is authorised for future sessions; only required tool approvals
 or concrete authentication/access blockers should interrupt publication.
 
