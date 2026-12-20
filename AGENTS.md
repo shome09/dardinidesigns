@@ -28,6 +28,37 @@
   finishing edits; if unavailable here, report that limitation. Select other
   checks appropriate to the actual files changed.
 
+## GitHub workflow for every change session
+
+- This is a standing instruction for all future sessions in this workspace,
+  including code, configuration, documentation and test changes. Commit and push
+  task changes to `https://github.com/shome09/dardinidesigns.git` and open a pull
+  request before completing the task. Do not stop at uncommitted local changes.
+- Before editing, inspect the working tree and fetch the remote. Start from the
+  latest remote default/integration branch, currently `local-development`, and
+  create/check out `CDX-YYYY-MM-DD` using the session's Asia/Kolkata date, for
+  example `CDX-2026-12-20`. Do not commit directly to the integration branch.
+- Reuse a dated branch for continuing the same task/PR. For a separate task on
+  the same date, use `CDX-YYYY-MM-DD-2`, then `-3`, rather than mixing unrelated
+  changes or reusing a merged branch. Preserve existing user work; do not reset,
+  stash, overwrite or commit unrelated changes automatically.
+- Complete the task, relevant checks, app logs and authorised sandbox/production
+  file synchronisation before committing. Keep credentials, uploaded content,
+  runtime state and ignored environment copies out of Git. Stage task files
+  explicitly and review the staged diff for scope and secrets.
+- Push the task branch and create a PR against the current integration branch.
+  Include the behaviour change, checks and their outcomes, synced files,
+  deployment/migration requirements and remaining work. Use the repository's PR
+  template if present. Report the branch, commit and PR link on completion.
+- Leave the PR open for the user's verification and approval. Do not approve,
+  merge, enable auto-merge or deploy it without a separate explicit instruction.
+  The standing request authorises routine commits, pushes and PR creation;
+  do not ask for that permission again except for required tool approvals.
+- If authentication, connectivity, branch state or permissions block publication,
+  preserve completed work and report the exact blocker. Never claim a push or
+  PR succeeded without checking the remote result. Never request tokens in chat
+  or store credentials in repository files or remote URLs.
+
 ## Synchronise environment copies before completion
 
 - Treat the local app as the source of truth for shared code. Before completing
@@ -79,6 +110,16 @@
   deployment steps does not itself authorise a live deployment.
 
 ## Workspace documentation history
+
+### 2026-12-20: Require dated branches and pull requests
+
+- Added the standing per-session GitHub workflow here and documented it in
+  `GITHUB_SOURCE_SETUP.md`: dated CDX branches, commits, pushes and review PRs.
+  Same-day separate tasks receive numbered suffixes; user approval precedes merge.
+- Validation: reviewed the two-file diff and whitespace; `./bin/brew lgtm`
+  is unavailable because this workspace has no `bin/brew`.
+- Deployment: unnecessary; this changes contributor instructions only. No app
+  code, environment configuration, hosting files or databases were changed.
 
 ### 2026-12-20: Prepare dedicated GitHub source repository
 
