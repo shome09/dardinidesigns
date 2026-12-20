@@ -34,10 +34,24 @@
   including code, configuration, documentation and test changes. Commit and push
   task changes to `https://github.com/shome09/dardinidesigns.git` and open a pull
   request before completing the task. Do not stop at uncommitted local changes.
-- Before editing, inspect the working tree and fetch the remote. Start from the
-  latest remote default/integration branch, currently `local-development`, and
-  create/check out `CDX-YYYY-MM-DD` using the session's Asia/Kolkata date, for
-  example `CDX-2026-12-20`. Do not commit directly to the integration branch.
+- Before editing, inspect the working tree. Use `CDX-YYYY-MM-DD` with the session's
+  Asia/Kolkata date, for example `CDX-2026-12-20`. Do not commit directly to the
+  default/integration branch, currently `local-development`.
+- Before starting a branch for a new date, fetch GitHub and check whether earlier
+  CDX work has been merged into the current integration branch. Verify PR merge
+  status on GitHub; a closed-but-unmerged PR is not merged. Check for unpublished
+  prior work too. If any earlier work remains unmerged, warn the user with the
+  blocking branch/PR and stop before editing, pulling into the working branch,
+  or creating the new date branch. Do not bypass the gate with a numbered branch.
+  If status cannot be verified, stop and report that blocker.
+- Once the new-date merge check passes and the working tree is clean, check out
+  the integration branch and run `git pull --ff-only` from its matching origin
+  branch, then create the dated task branch from that updated base before making
+  changes. Stop on divergence or conflicts rather than resetting or auto-merging.
+- The new-date merge gate and integration-branch pull apply only when starting
+  a branch for a new date. Continuing the same task on its existing date branch
+  may update its open PR without requiring it to be merged first. Do not pull
+  the integration branch into that task branch automatically.
 - Reuse a dated branch for continuing the same task/PR. For a separate task on
   the same date, use `CDX-YYYY-MM-DD-2`, then `-3`, rather than mixing unrelated
   changes or reusing a merged branch. Preserve existing user work; do not reset,
@@ -110,6 +124,18 @@
   deployment steps does not itself authorise a live deployment.
 
 ## Workspace documentation history
+
+### 2026-12-20: Require merged prior work before a new date branch
+
+- Updated `AGENTS.md` and `GITHUB_SOURCE_SETUP.md` to check earlier PR merge
+  status, stop with a warning on unmerged work, and fast-forward pull the
+  integration branch before starting changes on a new date branch.
+- The gate applies to new dates; this documentation follow-up continues the
+  existing workflow PR. GitHub confirmed PR #1 was still open and unmerged.
+- Validation: reviewed the two-file diff and whitespace; `./bin/brew lgtm`
+  is unavailable because this workspace has no `bin/brew`.
+- Deployment: unnecessary; instructions only. No app or environment files,
+  configuration, hosting runtime or databases were changed.
 
 ### 2026-12-20: Require dated branches and pull requests
 
