@@ -10,6 +10,18 @@
   Preserve user edits and comments. Logs provide context; current files establish
   actual behaviour. Do not assume environment copies match or are deployed.
 
+## Laravel migration approval gate
+
+- Before Laravel migration work, read [the migration guide](LARAVEL_MIGRATION_2027.md).
+  It covers Admin/Sales/DIMS, the 3–4 month target and the current approval record.
+- Creating, publishing or merging the planning documentation does not authorise
+  application implementation. Until the user explicitly approves the migration
+  plan/revision, do documentation only: no scaffold, container installation,
+  application code or database changes. Record actual approval before starting.
+- After approval, keep scope, capacity, module status, tests and handoff current.
+  Do not silently omit modules or acceptance checks to meet the target date.
+  Live deployments and production data changes remain separately authorised.
+
 ## Record changes
 
 - Update each affected app's own `CHANGELOG.md` in the same task as its changes,
@@ -130,6 +142,19 @@
   deployment steps does not itself authorise a live deployment.
 
 ## Workspace documentation history
+
+### 2026-12-21: Plan the unified Laravel migration
+
+- Added `LARAVEL_MIGRATION_2027.md` with scope, source/module registry, ownership
+  contracts, OrbStack setup, data/test/cutover runbooks and an approval gate.
+  Revised the schedule to the user's 3–4 month target at 4 h/day: 16 weeks plus
+  one reserve week, assuming five working days and requiring an early forecast.
+- Linked the guide from `REPOSITORY_MAP.md`; added the persistent approval rule
+  here. Application implementation remains pending explicit plan approval.
+- Validation: source/link coverage, schedule arithmetic, approval/secret review
+  and Git whitespace checks. `./bin/brew lgtm` is unavailable: no `bin/brew` here.
+- Deployment: unnecessary; workspace documentation only. No app/environment
+  copies, containers, credentials, uploads or databases changed.
 
 ### 2026-12-20: Persist command-scoped commit email preference
 

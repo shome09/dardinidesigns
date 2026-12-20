@@ -5,6 +5,16 @@ the relevant source files before editing. Paths are relative to this directory.
 This is a map of files on disk, not a verification of live hosting or databases.
 No credentials are reproduced here.
 
+## Planned unified Laravel platform
+
+Read [the detailed 2027 migration guide](LARAVEL_MIGRATION_2027.md) for scope,
+module/source mappings, architecture, OrbStack development, acceptance and
+cutover runbooks. The user targets approximately 3–4 months at 4 h/day; the guide
+uses 16 weeks plus one reserve week with a five-day working-week assumption and
+an early capacity checkpoint. It supersedes the earlier 40–52 week proposal.
+Application implementation is **pending explicit migration-plan approval**.
+Publishing this documentation does not authorise scaffolding or database work.
+
 ## Session startup and change history
 
 Read the [workspace instructions](AGENTS.md) and the relevant app logs at the
