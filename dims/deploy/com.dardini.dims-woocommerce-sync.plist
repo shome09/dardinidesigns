@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.dardini.dims-woocommerce-sync</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/homebrew/bin/php</string>
+        <string>/opt/homebrew/var/www/dardini_work/dims/sync_worker.php</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/opt/homebrew/var/www/dardini_work/dims</string>
+    <key>StartInterval</key>
+    <integer>60</integer>
+    <key>ProcessType</key>
+    <string>Background</string>
+    <key>StandardOutPath</key>
+    <string>/opt/homebrew/var/www/dardini_work/dims/logs/woocommerce_sync.log</string>
+    <key>StandardErrorPath</key>
+    <string>/opt/homebrew/var/www/dardini_work/dims/logs/woocommerce_sync_error.log</string>
+</dict>
+</plist>

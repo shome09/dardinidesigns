@@ -1,0 +1,46 @@
+# Track local development source and its shared dependencies only.
+/*
+!/.gitignore
+!/*.md
+!/admin/
+!/sales/
+!/dims/
+!/styles/
+!/wordpress-plugins/
+
+# Private configuration and credentials.
+**/.env
+**/.env.*
+!**/.env.example
+**/config.ini
+/admin/wp_media_config.php
+/sales/wc_sales_config.php
+
+# Local data, exports, archives, uploaded content and runtime state.
+**/.DS_Store
+**/Thumbs.db
+**/*.log
+**/*.tmp
+**/*.bak
+**/*.bak.*
+**/*.backup
+**/*.zip
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/logs/
+**/uploads/
+**/db_dump/
+**/node_modules/
+**/.idea/
+**/.vscode/
+/dims/assets/
+/dims/misc/
+/dims/stock_manage.sql
+/dims/migrations/prod_dims_sept26.sql
+/dims/migrations/staging_dims_sept26.sql
+/dims/migrations/u248707046_staging_dims.sql
+/wordpress-plugins/*.zip
+# Keep shipped invoice artwork; custom uploaded logos stay local.
+/admin/assets/*
+!/admin/assets/invoice-emblem.svg

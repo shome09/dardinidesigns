@@ -1,0 +1,174 @@
+# Admin, Sales and DIMS workspace instructions
+
+## Start every session and task
+
+- Read `REPOSITORY_MAP.md` before working on Admin, Sales or DIMS.
+- Read `CHANGELOG.md` in every app directory involved in the task before editing.
+  The seven tracked app directories are `admin/`, `sales/`, `dims/`,
+  `sbx/admin_sbx/`, `sbx/sales_sbx/`, `prod/admin/` and `prod/sales/`.
+- Re-read the relevant source files and any more specific `AGENTS.md` files.
+  Preserve user edits and comments. Logs provide context; current files establish
+  actual behaviour. Do not assume environment copies match or are deployed.
+
+## Record changes
+
+- Update each affected app's own `CHANGELOG.md` in the same task as its changes,
+  including documentation, configuration and test changes. For a newly added
+  app outside these seven directories, create its own log when first editing it.
+- Add dated entries at the top of the history using Asia/Kolkata dates. Record
+  the task, affected paths, what changed and why, checks and outcomes, remaining
+  work and whether deployment occurred. Record blocked or unrun checks honestly.
+- Keep entries concise. Never include credentials, tokens or personal data.
+  Do not invent history or attribute pre-existing changes to the current task.
+- Log sandbox and production changes separately. A copy on disk is not a live
+  deployment. Do not copy one environment's log over another's.
+- Update `REPOSITORY_MAP.md` when paths, dependencies or environment routing
+  change. For workspace-only documentation changes, update its history below.
+- Follow the user's verification requirements. Run `./bin/brew lgtm` before
+  finishing edits; if unavailable here, report that limitation. Select other
+  checks appropriate to the actual files changed.
+
+## Synchronise environment copies before completion
+
+- Treat the local app as the source of truth for shared code. Before completing
+  any local app task, propagate its added, modified, renamed and removed files
+  to the matching sandbox and production directories in the same task. This
+  synchronisation is authorised by default; do not ask for permission again.
+- Use `admin/` as the source for `sbx/admin_sbx/` and `prod/admin/`, and `sales/`
+  as the source for `sbx/sales_sbx/` and `prod/sales/`. For other apps, discover
+  existing counterparts before syncing. If none exist, report that limitation;
+  do not invent environment paths or create a new environment as part of a sync.
+- Read the destination instructions, logs and current files before changing them.
+  Carry shared behaviour and comments from local source into each counterpart,
+  retaining environment-specific configuration, credentials, routing and runtime
+  safeguards such as production error-display settings. For configuration work,
+  apply the equivalent setting or structure without copying local secret values.
+- Include task-related documentation and tests where applicable. Preserve each
+  environment's own `AGENTS.md` context and `CHANGELOG.md` history; add a separate
+  dated log entry for each affected app rather than copying the local log.
+- Keep the sync scoped to the completed task and its dependencies. Do not use a
+  blanket destructive mirror or overwrite uploads, databases, logs, caches,
+  backups or unrelated destination files. Review counterparts for drift and
+  report material differences outside the task instead of silently discarding
+  them. Propagate task-related removals only to the corresponding managed files.
+- Verify the resulting shared files match local source, allowing documented
+  environment differences, and run appropriate checks against the copied code.
+  List synced files, verification results and any blocked sync in the completion
+  report. Updating directories under `sbx/` and `prod/` is local preparation;
+  uploading to live hosts or applying database migrations is a separate action.
+
+## Completion reports
+
+- When completing a task, include the outcome, verification results and any
+  remaining work in the final response.
+- Display every file added, modified, deleted or renamed during the task, using
+  workspace-relative paths and a brief description of the change. Group files
+  by app or environment where helpful. Include documentation and test files;
+  do not claim pre-existing changes as part of the task. Link files when possible.
+- Include the deployment status and the concrete deployment process for the
+  completed change: source files or verified package, target environment and
+  destination paths, prerequisites, deployment order, required migrations or
+  configuration changes and post-deployment smoke checks. Include rollback steps
+  where relevant. Preserve environment-specific settings and credentials.
+- Distinguish local changes, prepared environment copies, packaged artefacts and
+  confirmed live deployments. Do not describe an older ZIP as containing the
+  change without checking its contents. Identify missing deployment information
+  explicitly rather than guessing.
+- If deployment is unnecessary, state that and explain why. If it remains to be
+  done, provide actionable steps without implying that it occurred. Reporting
+  deployment steps does not itself authorise a live deployment.
+
+## Workspace documentation history
+
+### 2026-12-20: Prepare dedicated GitHub source repository
+
+- Added root `.gitignore`, `README.md` and `GITHUB_SOURCE_SETUP.md`; updated
+  `REPOSITORY_MAP.md` for the dedicated local-source Git boundary and branch.
+  Credential-free examples and independent app log entries were synced locally.
+- Validation: staged source review, configuration exclusion and example parity;
+  `./bin/brew lgtm` is unavailable because this workspace has no `bin/brew`.
+- Deployment: none. Publishing source does not upload hosting files or apply SQL.
+
+
+### 2026-12-18: Document invoice financial editing and terms templates
+
+- Updated `SALE_INVOICE_SETUP.md` and `REPOSITORY_MAP.md`; added
+  `INVOICE_EDITING_DEPLOYMENT_20261218.md` and
+  `INVOICE_EDITING_CHANGES_20261218.json` for the complete file inventory, migration
+  order, validation and rollback. App histories are recorded independently.
+- Validation: local/copied runtime unit, persistence, HTTP/PDF and browser tests;
+  shared code parity and protected configuration checked. `./bin/brew lgtm`
+  is unavailable because the workspace has no `bin/brew`.
+- Deployment: the repeat-safe template-table migration was applied and rerun in
+  the local Admin database only. No hosting upload or sandbox/production SQL
+  migration was performed. Shared template data was not copied across databases.
+
+### 2026-12-16: Document Admin Teams error reporting
+
+- Updated `REPOSITORY_MAP.md` for the reporter, Teams Workflow dependency and
+  private limiter state. Added `ERROR_REPORTING_DEPLOYMENT_20261216.md` and
+  `ADMIN_ERROR_REPORTING_CHANGES_20261216.json` for the complete changed-file
+  inventory, checks, activation and rollback process.
+- Validation: three-environment parity, PHP/JS syntax and isolated reporter and
+  existing fixture tests. `./bin/brew lgtm` is unavailable in this workspace.
+- Deployment: none. Reused the user-configured local webhook in sandbox and
+  production at their request and restored correct environment selection.
+  Controlled live delivery verification remains an environment setup step.
+
+### 2026-12-16: Synchronise existing sandbox and production app copies
+
+- Synced current local Admin/Sales shared code and tests, preserving each
+  environment's settings, safeguards, data and independent histories. Updated
+  `REPOSITORY_MAP.md` and `DEPLOYMENT_README.md`; added the complete file/hash
+  manifest `SYNC_REPORT_20261216.json` and `SYNC_DEPLOYMENT_20261216.md`.
+- Validation: 654 PHP/JS syntax checks, copied-runtime fixture tests and browser
+  checks; exact outcomes are recorded in the new manifest. `./bin/brew lgtm`
+  is unavailable because this workspace has no `bin/brew`.
+- Deployment: none. Shared plugin/DIMS have no environment counterparts here;
+  the deployment guide explains installing the plugin on the configured store.
+
+### 2026-12-16: Require automatic sandbox and production synchronisation
+
+- Updated `AGENTS.md` to make local source authoritative for task-related shared
+  changes and require syncing existing sandbox/production counterparts before
+  completion. Added mappings, verification and independent logging requirements.
+- Preserve environment settings, credentials, runtime safeguards and destination
+  data. Missing counterparts and unrelated drift must be reported explicitly.
+- Validation: reviewed the sync policy and seven app references. `./bin/brew lgtm`
+  is unavailable because this workspace has no `bin/brew`.
+- Deployment: none required; this task updates shared local instructions only.
+
+### 2026-12-15: Require file and deployment completion reports
+
+- Updated `AGENTS.md` to require a changed-file inventory and concrete deployment
+  instructions, status, checks and remaining work in task completion responses.
+- Validation: checked the reporting rules and confirmed all seven app instruction
+  files link to these workspace instructions. `./bin/brew lgtm` is unavailable
+  because this workspace has no `bin/brew`.
+- Deployment: none required; this changes local agent instructions only.
+
+### 2026-12-15: Map Admin manual sales
+
+- Linked the new Admin sale form, proxy and shared plugin in `REPOSITORY_MAP.md`.
+  Added the workflow and endpoint contract to `PRODUCT_BATCH_SETUP.md`.
+- Validation: local PHP, API, browser and isolated WooCommerce checks are recorded
+  in the affected app logs. `./bin/brew lgtm` is unavailable here.
+- Deployment: none.
+
+### 2026-12-15: Add DIMS task context and history
+
+- Added `dims/AGENTS.md` and `dims/CHANGELOG.md`. Extended the startup workflow
+  and `REPOSITORY_MAP.md` with DIMS navigation and references.
+- Validation: documentation links and seven-app coverage checked.
+  `./bin/brew lgtm` could not run because this workspace has no `bin/brew`.
+- Deployment: none. DIMS runtime, configuration and databases were not changed.
+
+### 2026-12-15: Navigation and persistent change history
+
+- Created `REPOSITORY_MAP.md` for Admin/Sales architecture, environment paths,
+  source differences and verification references.
+- Added this startup workflow, app-level `AGENTS.md` files and six independent
+  `CHANGELOG.md` files. Linked the logs from the map.
+- Validation: checked documentation paths and log coverage. `./bin/brew lgtm`
+  could not run because this workspace has no `bin/brew`.
+- Deployment: none. Application runtime and configuration were not changed.

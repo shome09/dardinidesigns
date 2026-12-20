@@ -1,0 +1,3955 @@
+<?php
+/**
+ * /admin/quick_add.php
+ *
+ * WooCommerce Quick Add
+ *
+ * Workflow:
+ * 1. Enter/select product information.
+ * 2. Save as a pending Quick Add item.
+ * 3. Pending items can be edited/deleted.
+ * 4. "Add to WooCommerce" will be handled by add-to-woocommerce.php.
+ *
+ * IMPORTANT:
+ * Saving this form does NOT modify WooCommerce.
+ */
+
+require_once 'auth.php';
+
+requireLogin();
+handleLogout();
+
+require_once 'wc_admin_config.php';
+require_once 'wc_admin_api.php';
+require_once 'wc_admin_helpers.php';
+
+/*
+ * /admin/auth.php stores the logged-in admin name in the session.
+ * Do not use getCurrentUser() here because it is not defined by auth.php.
+ */
+$current_username = trim((string) ($_SESSION['admin_name'] ?? ''));
+
+if ($current_username === '') {
+    $current_username = 'Admin';
+}
+
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Quick Add - Dardini Admin</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f3f2ee;
+            color: #303030;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        button,
+        input,
+        select {
+            font-family: inherit;
+        }
+
+        .quick-add-wrapper {
+            width: 100%;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 20px 20px 45px;
+        }
+
+        /* -------------------------------------------------------
+           Header
+        ------------------------------------------------------- */
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            padding: 14px 14px;
+
+            background: #ffffff;
+
+            border-radius: 6px;
+
+            box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+
+            margin-bottom: 20px;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            color: #b3a08d;
+            font-size: 25px;
+            font-weight: 700;
+        }
+
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+
+            padding: 8px 14px;
+
+            border: 0;
+            border-radius: 4px;
+
+            background: #6d7880;
+            color: #fff;
+
+            text-decoration: none;
+
+            font-size: 13px;
+            font-weight: 600;
+
+            cursor: pointer;
+        }
+
+        .back-button:hover {
+            background: #5f6970;
+        }
+
+        /* -------------------------------------------------------
+           Main card
+        ------------------------------------------------------- */
+
+        .quick-add-card {
+            width: 100%;
+
+            background: #fff;
+
+            border-radius: 6px;
+
+            padding: 22px;
+
+            box-shadow: 0 2px 9px rgba(0,0,0,0.10);
+
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+        }
+
+        /* -------------------------------------------------------
+           Form
+        ------------------------------------------------------- */
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+
+            margin-bottom: 6px;
+
+            color: #303030;
+
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .required {
+            color: #b94a48;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select {
+            width: 100%;
+
+            height: 40px;
+
+            padding: 8px 11px;
+
+            border: 1px solid #d8d8d8;
+            border-radius: 4px;
+
+            background: #fff;
+
+            color: #333;
+
+            font-size: 14px;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+
+            border-color: #b3a08d;
+
+            box-shadow: 0 0 0 2px rgba(179,160,141,0.12);
+        }
+
+        input[readonly],
+        select:disabled {
+            background: #f4f4f2;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        .field-description {
+            display: block;
+
+            margin-top: 5px;
+
+            color: #888;
+
+            font-size: 11px;
+        }
+
+        /* -------------------------------------------------------
+           Product React Search
+        ------------------------------------------------------- */
+
+        .product-search {
+            position: relative;
+        }
+
+        .product-search-input {
+            position: relative;
+        }
+
+        .product-search-input input {
+            padding-right: 36px;
+        }
+
+        .search-icon {
+            position: absolute;
+
+            right: 12px;
+            top: 11px;
+
+            color: #999;
+
+            pointer-events: none;
+        }
+
+        .product-dropdown {
+            position: absolute;
+
+            left: 0;
+            right: 0;
+
+            top: calc(100% + 3px);
+
+            z-index: 1000;
+
+            background: #fff;
+
+            border: 1px solid #d5d5d5;
+
+            border-radius: 4px;
+
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+
+            max-height: 280px;
+
+            overflow-y: auto;
+        }
+
+        .product-dropdown[hidden] {
+            display: none;
+        }
+
+        .product-option {
+            width: 100%;
+
+            display: flex;
+
+            justify-content: space-between;
+            align-items: center;
+
+            padding: 10px 12px;
+
+            border: 0;
+            border-bottom: 1px solid #eeeeee;
+
+            background: #fff;
+
+            text-align: left;
+
+            cursor: pointer;
+        }
+
+        .product-option:last-child {
+            border-bottom: 0;
+        }
+
+        .product-option:hover,
+        .product-option.active {
+            background: #f5f2ee;
+        }
+
+        .product-option-info {
+            min-width: 0;
+        }
+
+        .product-option-name {
+            display: block;
+
+            color: #333;
+
+            font-size: 13px;
+            font-weight: 700;
+
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .product-option-meta {
+            display: block;
+
+            margin-top: 3px;
+
+            color: #888;
+
+            font-size: 11px;
+        }
+
+        .product-option-price {
+            margin-left: 15px;
+
+            color: #8e7d6c;
+
+            font-size: 13px;
+            font-weight: 700;
+
+            white-space: nowrap;
+        }
+
+        .product-search-message {
+            padding: 12px;
+
+            color: #777;
+
+            font-size: 12px;
+
+            text-align: center;
+        }
+
+        /* -------------------------------------------------------
+           Selected product
+        ------------------------------------------------------- */
+
+        .selected-product {
+            display: none;
+
+            margin-top: 7px;
+
+            padding: 7px 9px;
+
+            border-radius: 4px;
+
+            background: #f2eee9;
+
+            color: #66594e;
+
+            font-size: 12px;
+        }
+
+        .selected-product.show {
+            display: block;
+        }
+
+        .selected-product strong {
+            color: #333;
+        }
+
+        /* -------------------------------------------------------
+           Readonly indicator
+        ------------------------------------------------------- */
+
+        .woocommerce-filled {
+            background: #f4f4f2 !important;
+            color: #666 !important;
+        }
+
+        .readonly-note {
+            display: none;
+
+            margin-top: 4px;
+
+            color: #8e7d6c;
+
+            font-size: 11px;
+        }
+
+        .readonly-note.show {
+            display: block;
+        }
+
+        /* -------------------------------------------------------
+           Quantity
+        ------------------------------------------------------- */
+
+        .quantity-control {
+            display: grid;
+
+            grid-template-columns: 46px 1fr 46px;
+
+            gap: 8px;
+
+            align-items: center;
+        }
+
+        .quantity-button {
+            height: 40px;
+
+            border: 0;
+            border-radius: 4px;
+
+            background: #eee9e4;
+
+            color: #6c5d50;
+
+            font-size: 19px;
+            font-weight: 700;
+
+            cursor: pointer;
+        }
+
+        .quantity-button:hover {
+            background: #e3dcd5;
+        }
+
+        .quantity-input {
+            text-align: center;
+        }
+
+        /* -------------------------------------------------------
+           New / Existing status
+        ------------------------------------------------------- */
+
+        .product-mode {
+            display: none;
+
+            margin-top: 7px;
+
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .product-mode.existing {
+            display: block;
+            color: #4c8060;
+        }
+
+        .product-mode.new {
+            display: block;
+            color: #8e7d6c;
+        }
+
+        /* -------------------------------------------------------
+           Message
+        ------------------------------------------------------- */
+
+        .message {
+            display: none;
+
+            margin-bottom: 15px;
+
+            padding: 10px 12px;
+
+            border-radius: 4px;
+
+            font-size: 13px;
+        }
+
+        .message.success {
+            display: block;
+
+            background: #e5f2e8;
+            color: #3e6f4b;
+        }
+
+        .message.error {
+            display: block;
+
+            background: #f7e5e5;
+            color: #8b3f3f;
+        }
+
+        /* -------------------------------------------------------
+           Buttons
+        ------------------------------------------------------- */
+
+        .form-actions {
+            display: flex;
+
+            gap: 8px;
+
+            margin-top: 18px;
+        }
+
+        .btn {
+            min-height: 40px;
+
+            padding: 9px 18px;
+
+            border: 0;
+            border-radius: 4px;
+
+            font-size: 13px;
+            font-weight: 700;
+
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            flex: 1;
+
+            background: #b3a08d;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #a18d79;
+        }
+
+        .btn-secondary {
+            flex: 1;
+
+            background: #6d7880;
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: #5e6870;
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        /* -------------------------------------------------------
+           Pending Quick Add Items
+        ------------------------------------------------------- */
+
+        .pending-section {
+            margin-top: 20px;
+
+            background: #fff;
+
+            border-radius: 6px;
+
+            padding: 22px;
+
+            box-shadow: 0 2px 9px rgba(0,0,0,0.10);
+        }
+
+        .pending-header {
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            gap: 12px;
+
+            margin-bottom: 14px;
+        }
+
+        .pending-header h2 {
+            margin: 0;
+
+            color: #b3a08d;
+
+            font-size: 20px;
+        }
+
+        .pending-count {
+            background: #f2eee9;
+
+            color: #66594e;
+
+            border-radius: 20px;
+
+            padding: 5px 10px;
+
+            font-size: 11px;
+
+            font-weight: 700;
+        }
+
+        .pending-table-wrap {
+            width: 100%;
+
+            overflow-x: auto;
+        }
+
+        .pending-table {
+            width: 100%;
+
+            border-collapse: collapse;
+
+            min-width: 1050px;
+        }
+
+        .pending-table th {
+            padding: 10px 8px;
+
+            text-align: left;
+
+            background: #f6f4f1;
+
+            color: #5e554d;
+
+            font-size: 11px;
+
+            border-bottom: 1px solid #e4e0dc;
+        }
+
+        .pending-table td {
+            padding: 10px 8px;
+
+            border-bottom: 1px solid #eeeeee;
+
+            vertical-align: middle;
+
+            font-size: 12px;
+
+            color: #444;
+        }
+
+        .pending-product-name {
+            font-weight: 700;
+
+            color: #333;
+        }
+
+        .pending-subtext {
+            display: block;
+
+            margin-top: 3px;
+
+            color: #888;
+
+            font-size: 10px;
+        }
+
+        .pending-actions {
+            display: flex;
+
+            gap: 6px;
+
+            flex-wrap: wrap;
+
+            white-space: nowrap;
+        }
+
+        .pending-action {
+            border: 0;
+
+            border-radius: 4px;
+
+            padding: 6px 9px;
+
+            font-size: 11px;
+
+            font-weight: 700;
+
+            cursor: pointer;
+        }
+
+        .pending-edit {
+            background: #eee9e4;
+
+            color: #6c5d50;
+        }
+
+        .pending-delete {
+            background: #f7e5e5;
+
+            color: #8b3f3f;
+        }
+
+        .pending-woocommerce {
+            background: #4c8060;
+
+            color: #fff;
+        }
+
+        .pending-woocommerce:hover {
+            background: #3f6d50;
+        }
+
+        .pending-empty,
+        .pending-loading {
+            padding: 20px;
+
+            text-align: center;
+
+            color: #888;
+
+            font-size: 12px;
+
+            border: 1px dashed #ddd;
+
+            border-radius: 4px;
+        }
+
+        .pending-pagination {
+            display: flex;
+
+            justify-content: center;
+
+            align-items: center;
+
+            gap: 8px;
+
+            margin-top: 15px;
+        }
+
+        .pending-pagination button {
+            min-width: 34px;
+
+            height: 32px;
+
+            border: 1px solid #ddd;
+
+            background: #fff;
+
+            color: #555;
+
+            border-radius: 4px;
+
+            cursor: pointer;
+
+            font-size: 12px;
+        }
+
+        .pending-pagination button.active {
+            background: #b3a08d;
+
+            border-color: #b3a08d;
+
+            color: #fff;
+        }
+
+        .pending-pagination button:disabled {
+            opacity: .45;
+
+            cursor: not-allowed;
+        }
+
+        /* -------------------------------------------------------
+           Pending / Added Tabs + Search
+        ------------------------------------------------------- */
+
+        .quick-add-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 0;
+        }
+
+        .quick-add-tab {
+            border: 1px solid #ddd;
+            border-bottom: 0;
+            background: #f6f4f1;
+            color: #66594e;
+            padding: 11px 18px;
+            border-radius: 6px 6px 0 0;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .quick-add-tab.active {
+            background: #fff;
+            color: #b3a08d;
+            border-color: #ddd;
+        }
+
+        .quick-add-tab-count {
+            display: inline-block;
+            margin-left: 5px;
+            min-width: 20px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            background: #eee9e4;
+            font-size: 10px;
+        }
+
+        .quick-add-list-section {
+            background: #fff;
+            border-radius: 0 6px 6px 6px;
+            padding: 22px;
+            box-shadow: 0 2px 9px rgba(0,0,0,0.10);
+        }
+
+        .list-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .list-search {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .clear-search {
+            height: 40px;
+            padding: 0 13px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: #fff;
+            color: #66594e;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .search-info {
+            margin: -5px 0 12px;
+            color: #888;
+            font-size: 11px;
+        }
+
+        .added-status {
+            display: inline-block;
+            margin-top: 5px;
+            padding: 3px 7px;
+            border-radius: 10px;
+            background: #e5f2e8;
+            color: #3e6f4b;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .woocommerce-id {
+            display: block;
+            margin-top: 3px;
+            color: #888;
+            font-size: 10px;
+        }
+
+        @media (max-width: 700px) {
+            .list-toolbar {
+                align-items: stretch;
+                flex-direction: column;
+            }
+            .clear-search {
+                width: 100%;
+            }
+        }
+
+        /* -------------------------------------------------------
+           Responsive
+        ------------------------------------------------------- */
+
+        @media (max-width: 700px) {
+
+            .quick-add-wrapper {
+                padding: 12px;
+            }
+
+            .page-header {
+                flex-direction: column;
+
+                align-items: flex-start;
+
+                gap: 12px;
+            }
+
+            .back-button {
+                align-self: flex-end;
+            }
+
+            .quick-add-card,
+            .pending-section {
+                padding: 16px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full-width {
+                grid-column: auto;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="quick-add-wrapper">
+
+    <!-- ---------------------------------------------------------
+         Header
+    ---------------------------------------------------------- -->
+
+    <div class="page-header">
+
+        <h1>Add Quick Product</h1>
+
+        <a href="/admin/" class="back-button">
+            ← Back to Dashboard
+        </a>
+
+    </div>
+
+
+    <!-- ---------------------------------------------------------
+         Message
+    ---------------------------------------------------------- -->
+
+    <div id="pageMessage" class="message"></div>
+
+
+    <!-- ---------------------------------------------------------
+         Quick Add Form
+    ---------------------------------------------------------- -->
+
+    <div class="quick-add-card">
+
+        <form id="quickAddForm">
+
+            <!-- Product / Category -->
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label>
+                        Product Name <span class="required">*</span>
+                    </label>
+
+                    <div
+                        id="productSearch"
+                        class="product-search"
+                    >
+
+                        <div class="product-search-input">
+
+                            <input
+                                type="text"
+                                id="product_name"
+                                autocomplete="off"
+                                placeholder="Search WooCommerce products..."
+                            >
+
+                            <span class="search-icon">
+                                🔍
+                            </span>
+
+                        </div>
+
+                        <div
+                            id="productDropdown"
+                            class="product-dropdown"
+                            hidden
+                        ></div>
+
+                    </div>
+
+                    <div
+                        id="selectedProduct"
+                        class="selected-product"
+                    ></div>
+
+                    <div
+                        id="productMode"
+                        class="product-mode"
+                    ></div>
+
+                    <input
+                        type="hidden"
+                        id="product_id"
+                        name="product_id"
+                        value=""
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="category_id">
+                        Category <span class="required">*</span>
+                    </label>
+
+                    <select
+                        id="category_id"
+                        name="category_id"
+                        required
+                    >
+
+                        <option value="">
+                            Loading categories...
+                        </option>
+
+                    </select>
+
+                    <span
+                        id="categoryReadonlyNote"
+                        class="readonly-note"
+                    >
+                        Category comes from the selected WooCommerce product.
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- Date / Quantity -->
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="added_date">
+                        Added Date <span class="required">*</span>
+                    </label>
+
+                    <input
+                        type="date"
+                        id="added_date"
+                        name="added_date"
+                        value="<?php echo htmlspecialchars(date('Y-m-d'), ENT_QUOTES, 'UTF-8'); ?>"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="quantity">
+                        Available Stock Quantity <span class="required">*</span>
+                    </label>
+
+                    <div class="quantity-control">
+
+                        <button
+                            type="button"
+                            class="quantity-button"
+                            data-change="-1"
+                        >
+                            −
+                        </button>
+
+                        <input
+                            type="number"
+                            id="quantity"
+                            name="quantity"
+                            class="quantity-input"
+                            value="1"
+                            min="1"
+                            step="1"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="quantity-button"
+                            data-change="1"
+                        >
+                            +
+                        </button>
+
+                    </div>
+
+                    <span class="field-description">
+                        Quantity must be at least 1.
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- Added By -->
+
+            <div class="form-group">
+
+                <label for="added_by">
+                    Added By
+                </label>
+
+                <input
+                    type="text"
+                    id="added_by"
+                    name="added_by"
+                    value="<?php echo htmlspecialchars($current_username, ENT_QUOTES, 'UTF-8'); ?>"
+                    readonly
+                >
+
+                <span class="field-description">
+                    Current logged-in admin user.
+                </span>
+
+            </div>
+
+
+            <!-- Container -->
+
+            <div class="form-group">
+
+                <label for="container_id">
+                    Container ID
+                </label>
+
+                <input
+                    type="text"
+                    id="container_id"
+                    name="container_id"
+                    placeholder="Enter container ID"
+                >
+
+                <span class="field-description">
+                    Optional. Will be saved with the pending item.
+                </span>
+
+            </div>
+
+
+            <!-- Price -->
+
+            <div class="form-group">
+
+                <label for="price">
+                    Price ($)
+                </label>
+
+                <input
+                    type="number"
+                    id="price"
+                    name="price"
+                    value=""
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                >
+
+                <span
+                    id="priceReadonlyNote"
+                    class="readonly-note"
+                >
+                    Price comes from the selected WooCommerce product.
+                </span>
+
+                <span class="field-description">
+                    Leave blank to save as $0.00.
+                </span>
+
+            </div>
+
+
+            <!-- Actions -->
+
+            <div class="form-actions">
+
+                <button
+                    type="submit"
+                    id="saveButton"
+                    class="btn btn-primary"
+                >
+                    Save Quick Add Item
+                </button>
+
+                <button
+                    type="button"
+                    id="cancelEditButton"
+                    class="btn btn-secondary"
+                    style="display:none;"
+                >
+                    Cancel Edit
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <!-- ---------------------------------------------------------
+         Pending / Added Items
+    ---------------------------------------------------------- -->
+
+    <div class="quick-add-tabs">
+        <button type="button" id="pendingTab" class="quick-add-tab active">
+            Pending Items <span id="pendingTabCount" class="quick-add-tab-count">0</span>
+        </button>
+        <button type="button" id="addedTab" class="quick-add-tab">
+            Added Items <span id="addedTabCount" class="quick-add-tab-count">0</span>
+        </button>
+    </div>
+
+    <div id="pendingSection" class="quick-add-list-section">
+
+        <div class="pending-header">
+            <h2>Pending Quick Add Items</h2>
+            <span id="pendingCount" class="pending-count">0 items</span>
+        </div>
+
+        <div class="list-toolbar">
+            <input
+                type="text"
+                id="pendingSearch"
+                class="list-search"
+                placeholder="Search product, category, container, date or added by..."
+                autocomplete="off"
+            >
+            <button type="button" id="clearPendingSearch" class="clear-search">
+                Clear
+            </button>
+        </div>
+
+        <div id="pendingSearchInfo" class="search-info"></div>
+
+        <div id="pendingItems">
+            <div class="pending-loading">Loading pending items...</div>
+        </div>
+
+        <div id="pendingPagination" class="pending-pagination"></div>
+    </div>
+
+    <div id="addedSection" class="quick-add-list-section" style="display:none;">
+
+        <div class="pending-header">
+            <h2>Added Items</h2>
+            <span id="addedCount" class="pending-count">0 items</span>
+        </div>
+
+        <div class="list-toolbar">
+            <input
+                type="text"
+                id="addedSearch"
+                class="list-search"
+                placeholder="Search product, category, container, date, added by or WooCommerce ID..."
+                autocomplete="off"
+            >
+            <button type="button" id="clearAddedSearch" class="clear-search">
+                Clear
+            </button>
+        </div>
+
+        <div id="addedSearchInfo" class="search-info"></div>
+
+        <div id="addedItems">
+            <div class="pending-loading">Loading added items...</div>
+        </div>
+
+        <div id="addedPagination" class="pending-pagination"></div>
+    </div>
+
+</div>
+
+
+<script>
+
+const API_BASE = '/admin/api/';
+
+
+/* -------------------------------------------------------
+   State
+------------------------------------------------------- */
+
+const state = {
+
+    selectedProduct: null,
+
+    products: [],
+
+    activeIndex: -1,
+
+    searchTimer: null,
+
+    controller: null
+
+};
+
+
+const productInput =
+    document.getElementById('product_name');
+
+const productDropdown =
+    document.getElementById('productDropdown');
+
+const productId =
+    document.getElementById('product_id');
+
+const categorySelect =
+    document.getElementById('category_id');
+
+const priceInput =
+    document.getElementById('price');
+
+const selectedProductBox =
+    document.getElementById('selectedProduct');
+
+const productMode =
+    document.getElementById('productMode');
+
+const categoryReadonlyNote =
+    document.getElementById('categoryReadonlyNote');
+
+const priceReadonlyNote =
+    document.getElementById('priceReadonlyNote');
+
+const saveButton =
+    document.getElementById('saveButton');
+
+const cancelEditButton =
+    document.getElementById('cancelEditButton');
+
+const pageMessage =
+    document.getElementById('pageMessage');
+
+const addedByInput =
+    document.getElementById('added_by');
+
+const pendingItemsBox =
+    document.getElementById('pendingItems');
+
+const pendingCount =
+    document.getElementById('pendingCount');
+
+const pendingPagination =
+    document.getElementById('pendingPagination');
+
+const pendingTab =
+    document.getElementById('pendingTab');
+
+const addedTab =
+    document.getElementById('addedTab');
+
+const pendingSection =
+    document.getElementById('pendingSection');
+
+const addedSection =
+    document.getElementById('addedSection');
+
+const pendingSearch =
+    document.getElementById('pendingSearch');
+
+const addedSearch =
+    document.getElementById('addedSearch');
+
+const clearPendingSearch =
+    document.getElementById('clearPendingSearch');
+
+const clearAddedSearch =
+    document.getElementById('clearAddedSearch');
+
+const pendingSearchInfo =
+    document.getElementById('pendingSearchInfo');
+
+const addedSearchInfo =
+    document.getElementById('addedSearchInfo');
+
+const addedItemsBox =
+    document.getElementById('addedItems');
+
+const addedCount =
+    document.getElementById('addedCount');
+
+const addedPagination =
+    document.getElementById('addedPagination');
+
+const pendingTabCount =
+    document.getElementById('pendingTabCount');
+
+const addedTabCount =
+    document.getElementById('addedTabCount');
+
+const quickAddForm =
+    document.getElementById('quickAddForm');
+
+const quantityInput =
+    document.getElementById('quantity');
+
+
+let pendingItems = [];
+let addedItems = [];
+
+let pendingPage = 1;
+let addedPage = 1;
+
+const pendingPerPage = 5;
+const addedPerPage = 5;
+
+let pendingSearchTerm = '';
+let addedSearchTerm = '';
+
+let editingItemId = null;
+
+
+/* -------------------------------------------------------
+   Message
+------------------------------------------------------- */
+
+function showMessage(message, type) {
+
+    pageMessage.textContent = message;
+
+    pageMessage.className =
+        'message ' + type;
+
+}
+
+
+/* -------------------------------------------------------
+   WooCommerce Categories
+------------------------------------------------------- */
+
+async function loadCategories() {
+
+    try {
+
+        const response = await fetch(
+            '/admin/api/woocommerce-categories.php',
+            {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json'
+                },
+                cache: 'no-store'
+            }
+        );
+
+        const responseText =
+            await response.text();
+
+        console.log(
+            'Categories API status:',
+            response.status
+        );
+
+        if (!response.ok) {
+
+            throw new Error(
+                'Categories API returned HTTP ' +
+                response.status +
+                ': ' +
+                responseText.substring(0, 300)
+            );
+
+        }
+
+        let data;
+
+        try {
+
+            data =
+                JSON.parse(responseText);
+
+        } catch (jsonError) {
+
+            throw new Error(
+                'Categories API did not return valid JSON. ' +
+                responseText.substring(0, 300)
+            );
+
+        }
+
+        if (!data.success) {
+
+            throw new Error(
+                data.message ||
+                'Unable to load categories.'
+            );
+
+        }
+
+        const categories =
+            Array.isArray(data.categories)
+                ? data.categories
+                : [];
+
+
+        categorySelect.innerHTML = '';
+
+
+        const defaultOption =
+            document.createElement('option');
+
+        defaultOption.value = '';
+
+        defaultOption.textContent =
+            'Select Category';
+
+        categorySelect.appendChild(
+            defaultOption
+        );
+
+
+        categories.forEach(category => {
+
+            const option =
+                document.createElement('option');
+
+            option.value =
+                category.id;
+
+            const level =
+                parseInt(
+                    category.level || 0,
+                    10
+                );
+
+            option.textContent =
+                '— '.repeat(level) +
+                category.name;
+
+            option.dataset.fullName =
+                category.full_name ||
+                category.name;
+
+            option.dataset.categoryName =
+                category.name || '';
+
+            categorySelect.appendChild(
+                option
+            );
+
+        });
+
+
+    } catch (error) {
+
+        console.error(
+            'Category loading error:',
+            error
+        );
+
+        categorySelect.innerHTML = '';
+
+        const errorOption =
+            document.createElement('option');
+
+        errorOption.value = '';
+
+        errorOption.textContent =
+            'Unable to load categories';
+
+        categorySelect.appendChild(
+            errorOption
+        );
+
+        showMessage(
+            error.message ||
+            'Unable to load categories.',
+            'error'
+        );
+
+    }
+
+}
+
+
+/* -------------------------------------------------------
+   Product Search
+------------------------------------------------------- */
+
+async function searchProducts() {
+
+    const query =
+        productInput.value.trim();
+
+
+    if (!query) {
+
+        closeProductDropdown();
+
+        return;
+
+    }
+
+
+    if (state.controller) {
+
+        state.controller.abort();
+
+    }
+
+
+    state.controller =
+        new AbortController();
+
+
+    try {
+
+        const response =
+            await fetch(
+                API_BASE +
+                'woocommerce-products.php?search=' +
+                encodeURIComponent(query),
+                {
+                    signal:
+                        state.controller.signal,
+
+                    credentials:
+                        'same-origin',
+
+                    headers: {
+                        'Accept':
+                            'application/json'
+                    }
+                }
+            );
+
+
+        const result =
+            await response.json();
+
+
+        if (
+            !response.ok ||
+            !result.success
+        ) {
+
+            throw new Error(
+                result.error ||
+                result.message ||
+                'Product search failed.'
+            );
+
+        }
+
+
+        /*
+         * Only render if the user hasn't
+         * typed something else while waiting.
+         */
+
+        if (
+            productInput.value.trim() === query
+        ) {
+
+            renderProducts(
+                result.products || []
+            );
+
+        }
+
+
+    } catch (error) {
+
+        if (
+            error.name === 'AbortError'
+        ) {
+
+            return;
+
+        }
+
+
+        console.error(
+            'Product search error:',
+            error
+        );
+
+
+        productDropdown.innerHTML =
+            '<div class="product-search-message">' +
+            escapeHtml(
+                error.message ||
+                'Product search failed.'
+            ) +
+            '</div>';
+
+        productDropdown.hidden =
+            false;
+
+    }
+
+}
+
+
+/* -------------------------------------------------------
+   Render Products
+------------------------------------------------------- */
+
+function renderProducts(products) {
+
+    state.products =
+        products;
+
+    state.activeIndex =
+        -1;
+
+    productDropdown.innerHTML =
+        '';
+
+
+    if (!products.length) {
+
+        productDropdown.innerHTML =
+            '<div class="product-search-message">' +
+            'No existing WooCommerce product found. ' +
+            'This will be treated as a new product.' +
+            '</div>';
+
+        productDropdown.hidden =
+            false;
+
+        setNewProductMode();
+
+        return;
+
+    }
+
+
+    products.forEach(
+        (product, index) => {
+
+            const button =
+                document.createElement(
+                    'button'
+                );
+
+            button.type =
+                'button';
+
+            button.className =
+                'product-option';
+
+            button.dataset.index =
+                index;
+
+
+            const info =
+                document.createElement(
+                    'div'
+                );
+
+            info.className =
+                'product-option-info';
+
+
+            const name =
+                document.createElement(
+                    'span'
+                );
+
+            name.className =
+                'product-option-name';
+
+            name.textContent =
+                product.name || '';
+
+
+            const meta =
+                document.createElement(
+                    'span'
+                );
+
+            meta.className =
+                'product-option-meta';
+
+            meta.textContent =
+                product.sku
+                    ? 'SKU: ' +
+                      product.sku
+                    : 'No SKU';
+
+
+            info.appendChild(name);
+
+            info.appendChild(meta);
+
+
+            const price =
+                document.createElement(
+                    'span'
+                );
+
+            price.className =
+                'product-option-price';
+
+            price.textContent =
+                '$' +
+                Number(
+                    product.price || 0
+                ).toFixed(2);
+
+
+            button.appendChild(info);
+
+            button.appendChild(price);
+
+
+            button.addEventListener(
+                'click',
+                () => selectProduct(product)
+            );
+
+
+            productDropdown.appendChild(
+                button
+            );
+
+        }
+    );
+
+
+    productDropdown.hidden =
+        false;
+
+}
+
+
+/* -------------------------------------------------------
+   Select Existing Product
+------------------------------------------------------- */
+
+function selectProduct(product) {
+
+    state.selectedProduct =
+        product;
+
+
+    productId.value =
+        product.id || '';
+
+
+    productInput.value =
+        product.name || '';
+
+
+    /*
+     * CATEGORY
+     */
+
+    categorySelect.value =
+        product.category_id || '';
+
+    categorySelect.disabled =
+        true;
+
+    categorySelect.classList.add(
+        'woocommerce-filled'
+    );
+
+    categoryReadonlyNote.classList.add(
+        'show'
+    );
+
+
+    /*
+     * PRICE
+     */
+
+    priceInput.value =
+        Number(
+            product.price || 0
+        ).toFixed(2);
+
+    priceInput.readOnly =
+        true;
+
+    priceInput.classList.add(
+        'woocommerce-filled'
+    );
+
+    priceReadonlyNote.classList.add(
+        'show'
+    );
+
+
+    /*
+     * Product information
+     */
+
+    selectedProductBox.innerHTML =
+        '<strong>' +
+        escapeHtml(
+            product.name || ''
+        ) +
+        '</strong>' +
+        (
+            product.sku
+                ? ' &nbsp; | &nbsp; SKU: ' +
+                  escapeHtml(product.sku)
+                : ''
+        );
+
+
+    selectedProductBox.classList.add(
+        'show'
+    );
+
+
+    productMode.textContent =
+        'Existing WooCommerce product selected';
+
+    productMode.className =
+        'product-mode existing';
+
+
+    saveButton.textContent =
+        editingItemId
+            ? 'Update Pending Item'
+            : 'Save Quick Add Item';
+
+
+    closeProductDropdown();
+
+}
+
+
+/* -------------------------------------------------------
+   New Product Mode
+------------------------------------------------------- */
+
+function setNewProductMode() {
+
+    state.selectedProduct =
+        null;
+
+    productId.value =
+        '';
+
+
+    categorySelect.disabled =
+        false;
+
+    categorySelect.classList.remove(
+        'woocommerce-filled'
+    );
+
+    categoryReadonlyNote.classList.remove(
+        'show'
+    );
+
+
+    priceInput.readOnly =
+        false;
+
+    priceInput.classList.remove(
+        'woocommerce-filled'
+    );
+
+    priceReadonlyNote.classList.remove(
+        'show'
+    );
+
+
+    selectedProductBox.classList.remove(
+        'show'
+    );
+
+
+    productMode.textContent =
+        'New WooCommerce product';
+
+    productMode.className =
+        'product-mode new';
+
+
+    saveButton.textContent =
+        editingItemId
+            ? 'Update Pending Item'
+            : 'Save Quick Add Item';
+
+}
+
+
+/* -------------------------------------------------------
+   Close dropdown
+------------------------------------------------------- */
+
+function closeProductDropdown() {
+
+    productDropdown.hidden =
+        true;
+
+    state.activeIndex =
+        -1;
+
+}
+
+
+/* -------------------------------------------------------
+   Escape HTML
+------------------------------------------------------- */
+
+function escapeHtml(value) {
+
+    const div =
+        document.createElement(
+            'div'
+        );
+
+    div.textContent =
+        value ?? '';
+
+    return div.innerHTML;
+
+}
+
+
+/* -------------------------------------------------------
+   Product input
+------------------------------------------------------- */
+
+productInput.addEventListener(
+    'input',
+    function() {
+
+        /*
+         * If user changes the selected product,
+         * return to new-product mode.
+         */
+
+        if (
+            state.selectedProduct &&
+            productInput.value.trim() !==
+            state.selectedProduct.name
+        ) {
+
+            setNewProductMode();
+
+        }
+
+
+        clearTimeout(
+            state.searchTimer
+        );
+
+
+        state.searchTimer =
+            setTimeout(
+                searchProducts,
+                250
+            );
+
+    }
+);
+
+
+/* -------------------------------------------------------
+   Product keyboard navigation
+------------------------------------------------------- */
+
+productInput.addEventListener(
+    'keydown',
+    function(event) {
+
+        const options = [
+            ...productDropdown.querySelectorAll(
+                '.product-option'
+            )
+        ];
+
+
+        if (
+            event.key === 'Escape'
+        ) {
+
+            closeProductDropdown();
+
+            return;
+
+        }
+
+
+        if (
+            productDropdown.hidden ||
+            !options.length
+        ) {
+
+            return;
+
+        }
+
+
+        if (
+            event.key === 'ArrowDown'
+        ) {
+
+            event.preventDefault();
+
+            state.activeIndex =
+                Math.min(
+                    state.activeIndex + 1,
+                    options.length - 1
+                );
+
+        }
+
+
+        if (
+            event.key === 'ArrowUp'
+        ) {
+
+            event.preventDefault();
+
+            state.activeIndex =
+                Math.max(
+                    state.activeIndex - 1,
+                    0
+                );
+
+        }
+
+
+        if (
+            event.key === 'Enter' &&
+            state.activeIndex >= 0
+        ) {
+
+            event.preventDefault();
+
+            options[
+                state.activeIndex
+            ].click();
+
+        }
+
+
+        options.forEach(
+            (option, index) => {
+
+                option.classList.toggle(
+                    'active',
+                    index ===
+                    state.activeIndex
+                );
+
+            }
+        );
+
+    }
+);
+
+
+/* -------------------------------------------------------
+   Close dropdown outside click
+------------------------------------------------------- */
+
+document.addEventListener(
+    'click',
+    function(event) {
+
+        const productSearch =
+            document.getElementById(
+                'productSearch'
+            );
+
+        if (
+            productSearch &&
+            !productSearch.contains(
+                event.target
+            )
+        ) {
+
+            closeProductDropdown();
+
+        }
+
+    }
+);
+
+
+/* -------------------------------------------------------
+   Quantity buttons
+------------------------------------------------------- */
+
+document
+    .querySelectorAll(
+        '.quantity-button'
+    )
+    .forEach(
+        button => {
+
+            button.addEventListener(
+                'click',
+                function() {
+
+                    let value =
+                        Number(
+                            quantityInput.value || 1
+                        );
+
+                    value += Number(
+                        button.dataset.change
+                    );
+
+                    value =
+                        Math.max(
+                            1,
+                            Math.floor(value)
+                        );
+
+                    quantityInput.value =
+                        value;
+
+                }
+            );
+
+        }
+    );
+
+
+/* -------------------------------------------------------
+   Quantity manual input
+------------------------------------------------------- */
+
+quantityInput.addEventListener(
+    'input',
+    function() {
+
+        let value =
+            parseInt(
+                this.value,
+                10
+            );
+
+        if (
+            isNaN(value) ||
+            value < 1
+        ) {
+
+            this.value =
+                1;
+
+            return;
+
+        }
+
+        this.value =
+            value;
+
+    }
+);
+
+
+/* -------------------------------------------------------
+   Pending Quick Add API
+------------------------------------------------------- */
+
+async function pendingApi(
+    action,
+    payload = {}
+) {
+
+    if (
+        action === 'list'
+    ) {
+
+        const response =
+            await fetch(
+                API_BASE +
+                'quick-add-items.php?action=list&status=' +
+                encodeURIComponent(payload.status || 'pending'),
+                {
+                    method: 'GET',
+
+                    credentials:
+                        'same-origin',
+
+                    headers: {
+                        'Accept':
+                            'application/json'
+                    },
+
+                    cache:
+                        'no-store'
+                }
+            );
+
+
+        const result =
+            await response.json();
+
+
+        if (
+            !response.ok ||
+            !result.success
+        ) {
+
+            throw new Error(
+                result.message ||
+                result.error ||
+                'Unable to load pending items.'
+            );
+
+        }
+
+
+        return result;
+
+    }
+
+
+    const response =
+        await fetch(
+            API_BASE +
+            'quick-add-items.php',
+            {
+                method: 'POST',
+
+                credentials:
+                    'same-origin',
+
+                headers: {
+                    'Accept':
+                        'application/json',
+
+                    'Content-Type':
+                        'application/json'
+                },
+
+                body:
+                    JSON.stringify({
+                        action:
+                            action,
+
+                        ...payload
+                    })
+            }
+        );
+
+
+    const result =
+        await response.json();
+
+
+    if (
+        !response.ok ||
+        !result.success
+    ) {
+
+        throw new Error(
+            result.message ||
+            result.error ||
+            'Request failed.'
+        );
+
+    }
+
+
+    return result;
+
+}
+
+
+/* -------------------------------------------------------
+   Load Pending Items
+------------------------------------------------------- */
+
+async function loadPendingItems() {
+
+    pendingItemsBox.innerHTML =
+        '<div class="pending-loading">Loading pending items...</div>';
+
+    try {
+        const result = await pendingApi('list', { status: 'pending' });
+        const responseData = result.data || result;
+
+        pendingItems =
+            Array.isArray(responseData.items)
+                ? responseData.items
+                : [];
+
+        pendingPage = 1;
+        renderPendingItems();
+        updateTabCounts();
+
+    } catch (error) {
+        console.error('Pending items error:', error);
+
+        pendingItemsBox.innerHTML =
+            '<div class="pending-empty">' +
+            escapeHtml(error.message || 'Unable to load pending items.') +
+            '</div>';
+
+        pendingPagination.innerHTML = '';
+        pendingCount.textContent = '0 items';
+        pendingTabCount.textContent = '0';
+    }
+}
+
+async function loadAddedItems() {
+
+    addedItemsBox.innerHTML =
+        '<div class="pending-loading">Loading added items...</div>';
+
+    try {
+        const result = await pendingApi('list', { status: 'added' });
+        const responseData = result.data || result;
+
+        addedItems =
+            Array.isArray(responseData.items)
+                ? responseData.items
+                : [];
+
+        addedPage = 1;
+        renderAddedItems();
+        updateTabCounts();
+
+    } catch (error) {
+        console.error('Added items error:', error);
+
+        addedItemsBox.innerHTML =
+            '<div class="pending-empty">' +
+            escapeHtml(error.message || 'Unable to load added items.') +
+            '</div>';
+
+        addedPagination.innerHTML = '';
+        addedCount.textContent = '0 items';
+        addedTabCount.textContent = '0';
+    }
+}
+
+function updateTabCounts() {
+    pendingTabCount.textContent = pendingItems.length;
+    addedTabCount.textContent = addedItems.length;
+
+    pendingCount.textContent =
+        pendingItems.length +
+        (pendingItems.length === 1 ? ' item' : ' items');
+
+    addedCount.textContent =
+        addedItems.length +
+        (addedItems.length === 1 ? ' item' : ' items');
+}
+
+function getSearchableText(item) {
+    return [
+        item.product_name,
+        item.category_name,
+        item.container_id,
+        item.added_date,
+        item.added_by,
+        item.created_at,
+        item.updated_at,
+        item.added_at,
+        item.woocommerce_product_id,
+        item.product_id
+    ]
+        .map(value => String(value ?? ''))
+        .join(' ')
+        .toLowerCase();
+}
+
+function filterItems(items, term) {
+    const search = String(term || '').trim().toLowerCase();
+
+    if (!search) {
+        return items;
+    }
+
+    return items.filter(item =>
+        getSearchableText(item).includes(search)
+    );
+}
+
+function renderPagination(container, currentPage, totalPages, onPage) {
+
+    container.innerHTML = '';
+
+    if (totalPages <= 1) {
+        return;
+    }
+
+    const previous = document.createElement('button');
+    previous.type = 'button';
+    previous.textContent = '‹';
+    previous.disabled = currentPage === 1;
+    previous.addEventListener('click', () => onPage(currentPage - 1));
+    container.appendChild(previous);
+
+    for (let page = 1; page <= totalPages; page++) {
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = page;
+
+        if (page === currentPage) {
+            button.classList.add('active');
+        }
+
+        button.addEventListener('click', () => onPage(page));
+        container.appendChild(button);
+    }
+
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.textContent = '›';
+    next.disabled = currentPage === totalPages;
+    next.addEventListener('click', () => onPage(currentPage + 1));
+    container.appendChild(next);
+}
+
+/* -------------------------------------------------------
+   Render Pending Items
+------------------------------------------------------- */
+
+function renderPendingItems() {
+
+    const filteredItems =
+        filterItems(
+            pendingItems,
+            pendingSearchTerm
+        );
+
+    const total =
+        filteredItems.length;
+
+
+    pendingCount.textContent =
+        total +
+        (
+            total === 1
+                ? ' item'
+                : ' items'
+        );
+
+
+    if (!total) {
+
+        pendingItemsBox.innerHTML =
+            '<div class="pending-empty">' +
+            'No pending Quick Add items.' +
+            '</div>';
+
+        pendingPagination.innerHTML =
+            '';
+
+        return;
+
+    }
+
+
+    const totalPages =
+        Math.ceil(
+            total / pendingPerPage
+        );
+
+
+    if (
+        pendingPage < 1
+    ) {
+
+        pendingPage =
+            1;
+
+    }
+
+
+    if (
+        pendingPage > totalPages
+    ) {
+
+        pendingPage =
+            totalPages;
+
+    }
+
+
+    const start =
+        (
+            pendingPage - 1
+        ) *
+        pendingPerPage;
+
+
+    const pageItems =
+        filteredItems.slice(
+            start,
+            start + pendingPerPage
+        );
+
+
+    let html = '';
+
+
+    html +=
+        '<div class="pending-table-wrap">';
+
+    html +=
+        '<table class="pending-table">';
+
+    html +=
+        '<thead><tr>';
+
+    html +=
+        '<th>Product</th>';
+
+    html +=
+        '<th>Quantity</th>';
+
+    html +=
+        '<th>Price</th>';
+
+    html +=
+        '<th>Total</th>';
+
+    html +=
+        '<th>Category</th>';
+
+    html +=
+        '<th>Container</th>';
+
+    html +=
+        '<th>Added Date</th>';
+
+    html +=
+        '<th>Added By</th>';
+
+    html +=
+        '<th>Actions</th>';
+
+    html +=
+        '</tr></thead>';
+
+    html +=
+        '<tbody>';
+
+
+    pageItems.forEach(
+        item => {
+
+            const quantity =
+                Math.max(
+                    1,
+                    Number(
+                        item.quantity || 1
+                    )
+                );
+
+
+            const price =
+                Number(
+                    item.price || 0
+                );
+
+
+            const totalValue =
+                quantity * price;
+
+
+            html +=
+                '<tr>';
+
+
+            /*
+             * Product
+             */
+
+            html +=
+                '<td>';
+
+            html +=
+                '<span class="pending-product-name">' +
+                escapeHtml(
+                    item.product_name || ''
+                ) +
+                '</span>';
+
+
+            html +=
+                '<span class="pending-subtext">' +
+                (
+                    item.product_id
+                        ? 'Existing WooCommerce product #' +
+                          escapeHtml(
+                              item.product_id
+                          )
+                        : 'New WooCommerce product'
+                ) +
+                '</span>';
+
+            html +=
+                '</td>';
+
+
+            /*
+             * Quantity
+             */
+
+            html +=
+                '<td>' +
+                quantity +
+                '</td>';
+
+
+            /*
+             * Price
+             */
+
+            html +=
+                '<td>$' +
+                price.toFixed(2) +
+                '</td>';
+
+
+            /*
+             * Total
+             */
+
+            html +=
+                '<td>$' +
+                totalValue.toFixed(2) +
+                '</td>';
+
+
+            /*
+             * Category
+             */
+
+            html +=
+                '<td>' +
+                escapeHtml(
+                    item.category_name || '-'
+                ) +
+                '</td>';
+
+
+            /*
+             * Container
+             */
+
+            html +=
+                '<td>' +
+                escapeHtml(
+                    item.container_id || '-'
+                ) +
+                '</td>';
+
+
+            /*
+             * Added Date
+             */
+
+            html +=
+                '<td>' +
+                escapeHtml(
+                    item.added_date || '-'
+                ) +
+                '</td>';
+
+
+            /*
+             * Added By
+             */
+
+            html +=
+                '<td>' +
+                escapeHtml(
+                    item.added_by || '-'
+                ) +
+                '</td>';
+
+
+            /*
+             * Actions
+             */
+
+            html +=
+                '<td>';
+
+            html +=
+                '<div class="pending-actions">';
+
+
+            html +=
+                '<button type="button" ' +
+                'class="pending-action pending-woocommerce" ' +
+                'data-id="' +
+                escapeHtml(
+                    item.id
+                ) +
+                '">' +
+                'Add to WooCommerce' +
+                '</button>';
+
+
+            html +=
+                '<button type="button" ' +
+                'class="pending-action pending-edit" ' +
+                'data-id="' +
+                escapeHtml(
+                    item.id
+                ) +
+                '">Edit</button>';
+
+
+            html +=
+                '<button type="button" ' +
+                'class="pending-action pending-delete" ' +
+                'data-id="' +
+                escapeHtml(
+                    item.id
+                ) +
+                '">Delete</button>';
+
+
+            html +=
+                '</div>';
+
+            html +=
+                '</td>';
+
+
+            html +=
+                '</tr>';
+
+        }
+    );
+
+
+    html +=
+        '</tbody></table></div>';
+
+
+    pendingItemsBox.innerHTML =
+        html;
+
+
+    /*
+     * Edit
+     */
+
+    pendingItemsBox
+        .querySelectorAll(
+            '.pending-edit'
+        )
+        .forEach(
+            button => {
+
+                button.addEventListener(
+                    'click',
+                    () =>
+                        editPendingItem(
+                            Number(
+                                button.dataset.id
+                            )
+                        )
+                );
+
+            }
+        );
+
+
+    /*
+     * Delete
+     */
+
+    pendingItemsBox
+        .querySelectorAll(
+            '.pending-delete'
+        )
+        .forEach(
+            button => {
+
+                button.addEventListener(
+                    'click',
+                    () =>
+                        deletePendingItem(
+                            Number(
+                                button.dataset.id
+                            )
+                        )
+                );
+
+            }
+        );
+
+
+    /*
+     * Add to WooCommerce
+     *
+     * This calls the separate API.
+     * We will build that API next.
+     */
+
+    pendingItemsBox
+        .querySelectorAll(
+            '.pending-woocommerce'
+        )
+        .forEach(
+            button => {
+
+                button.addEventListener(
+                    'click',
+                    () =>
+                        addPendingItemToWooCommerce(
+                            Number(
+                                button.dataset.id
+                            ),
+                            button
+                        )
+                );
+
+            }
+        );
+
+
+    pendingSearchInfo.textContent =
+        pendingSearchTerm.trim()
+            ? 'Showing ' + total + ' matching item' + (total === 1 ? '' : 's') + '.'
+            : '';
+
+    renderPagination(
+        pendingPagination,
+        pendingPage,
+        totalPages,
+        page => {
+            pendingPage = page;
+            renderPendingItems();
+        }
+    );
+
+}
+
+
+/* -------------------------------------------------------
+   Pagination
+------------------------------------------------------- */
+
+/* -------------------------------------------------------
+   Render Added Items
+------------------------------------------------------- */
+
+function renderAddedItems() {
+
+    const filteredItems =
+        filterItems(
+            addedItems,
+            addedSearchTerm
+        );
+
+    const total = filteredItems.length;
+
+    addedCount.textContent =
+        total +
+        (total === 1 ? ' item' : ' items');
+
+    if (!total) {
+        addedItemsBox.innerHTML =
+            '<div class="pending-empty">' +
+            (
+                addedSearchTerm.trim()
+                    ? 'No Added Items match your search.'
+                    : 'No items have been added to WooCommerce yet.'
+            ) +
+            '</div>';
+
+        addedPagination.innerHTML = '';
+        addedSearchInfo.textContent =
+            addedSearchTerm.trim()
+                ? 'No matching items found.'
+                : '';
+        return;
+    }
+
+    const totalPages =
+        Math.ceil(total / addedPerPage);
+
+    addedPage =
+        Math.max(
+            1,
+            Math.min(addedPage, totalPages)
+        );
+
+    const start =
+        (addedPage - 1) * addedPerPage;
+
+    const pageItems =
+        filteredItems.slice(
+            start,
+            start + addedPerPage
+        );
+
+    let html =
+        '<div class="pending-table-wrap">' +
+        '<table class="pending-table">' +
+        '<thead><tr>' +
+        '<th>Product</th>' +
+        '<th>Quantity</th>' +
+        '<th>Price</th>' +
+        '<th>Total</th>' +
+        '<th>Category</th>' +
+        '<th>Container</th>' +
+        '<th>Added Date</th>' +
+        '<th>Added By</th>' +
+        '<th>Status</th>' +
+        '</tr></thead><tbody>';
+
+    pageItems.forEach(item => {
+
+        const quantity =
+            Math.max(1, Number(item.quantity || 1));
+
+        const price =
+            Number(item.price || 0);
+
+        const totalValue =
+            quantity * price;
+
+        html += '<tr>';
+
+        html += '<td>' +
+            '<span class="pending-product-name">' +
+            escapeHtml(item.product_name || '') +
+            '</span>';
+
+        if (item.woocommerce_product_id) {
+            html +=
+                '<span class="woocommerce-id">WooCommerce Product #' +
+                escapeHtml(item.woocommerce_product_id) +
+                '</span>';
+        }
+
+        html += '</td>';
+
+        html += '<td>' + quantity + '</td>';
+
+        html += '<td>$' + price.toFixed(2) + '</td>';
+
+        html += '<td>$' + totalValue.toFixed(2) + '</td>';
+
+        html += '<td>' +
+            escapeHtml(item.category_name || '-') +
+            '</td>';
+
+        html += '<td>' +
+            escapeHtml(item.container_id || '-') +
+            '</td>';
+
+        html += '<td>' +
+            escapeHtml(item.added_date || '-') +
+            '</td>';
+
+        html += '<td>' +
+            escapeHtml(item.added_by || '-') +
+            '</td>';
+
+        html += '<td>' +
+            '<span class="added-status">Added</span>';
+
+        if (item.added_at) {
+            html +=
+                '<span class="woocommerce-id">' +
+                escapeHtml(item.added_at) +
+                '</span>';
+        }
+
+        html += '</td>';
+
+        html += '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+
+    addedItemsBox.innerHTML = html;
+
+    addedSearchInfo.textContent =
+        addedSearchTerm.trim()
+            ? 'Showing ' + total + ' matching item' + (total === 1 ? '' : 's') + '.'
+            : '';
+
+    renderPagination(
+        addedPagination,
+        addedPage,
+        totalPages,
+        page => {
+            addedPage = page;
+            renderAddedItems();
+        }
+    );
+}
+
+function switchQuickAddTab(tab) {
+
+    const showAdded =
+        tab === 'added';
+
+    pendingSection.style.display =
+        showAdded ? 'none' : 'block';
+
+    addedSection.style.display =
+        showAdded ? 'block' : 'none';
+
+    pendingTab.classList.toggle(
+        'active',
+        !showAdded
+    );
+
+    addedTab.classList.toggle(
+        'active',
+        showAdded
+    );
+}
+
+pendingTab.addEventListener(
+    'click',
+    () => switchQuickAddTab('pending')
+);
+
+addedTab.addEventListener(
+    'click',
+    () => switchQuickAddTab('added')
+);
+
+pendingSearch.addEventListener(
+    'input',
+    function() {
+        pendingSearchTerm = this.value;
+        pendingPage = 1;
+        renderPendingItems();
+    }
+);
+
+addedSearch.addEventListener(
+    'input',
+    function() {
+        addedSearchTerm = this.value;
+        addedPage = 1;
+        renderAddedItems();
+    }
+);
+
+clearPendingSearch.addEventListener(
+    'click',
+    function() {
+        pendingSearch.value = '';
+        pendingSearchTerm = '';
+        pendingPage = 1;
+        renderPendingItems();
+        pendingSearch.focus();
+    }
+);
+
+clearAddedSearch.addEventListener(
+    'click',
+    function() {
+        addedSearch.value = '';
+        addedSearchTerm = '';
+        addedPage = 1;
+        renderAddedItems();
+        addedSearch.focus();
+    }
+);
+
+
+/* -------------------------------------------------------
+   Edit Pending Item
+------------------------------------------------------- */
+
+function editPendingItem(id) {
+
+    const item =
+        pendingItems.find(
+            row =>
+                Number(row.id) ===
+                Number(id)
+        );
+
+
+    if (!item) {
+
+        showMessage(
+            'Pending item could not be found.',
+            'error'
+        );
+
+        return;
+
+    }
+
+
+    editingItemId =
+        Number(item.id);
+
+
+    productInput.value =
+        item.product_name || '';
+
+
+    productId.value =
+        item.product_id || '';
+
+
+    categorySelect.value =
+        item.category_id || '';
+
+
+    quantityInput.value =
+        Math.max(
+            1,
+            Number(
+                item.quantity || 1
+            )
+        );
+
+
+    document.getElementById(
+        'container_id'
+    ).value =
+        item.container_id || '';
+
+
+    priceInput.value =
+        Number(
+            item.price || 0
+        ).toFixed(2);
+
+
+    document.getElementById(
+        'added_date'
+    ).value =
+        item.added_date || '';
+
+
+    closeProductDropdown();
+
+
+    if (
+        item.product_id
+    ) {
+
+        state.selectedProduct = {
+
+            id:
+                item.product_id,
+
+            name:
+                item.product_name || '',
+
+            price:
+                Number(
+                    item.price || 0
+                ),
+
+            category_id:
+                item.category_id || ''
+
+        };
+
+
+        categorySelect.disabled =
+            true;
+
+        categorySelect.classList.add(
+            'woocommerce-filled'
+        );
+
+        categoryReadonlyNote.classList.add(
+            'show'
+        );
+
+
+        priceInput.readOnly =
+            true;
+
+        priceInput.classList.add(
+            'woocommerce-filled'
+        );
+
+        priceReadonlyNote.classList.add(
+            'show'
+        );
+
+
+        selectedProductBox.innerHTML =
+            '<strong>' +
+            escapeHtml(
+                item.product_name || ''
+            ) +
+            '</strong>';
+
+
+        selectedProductBox.classList.add(
+            'show'
+        );
+
+
+        productMode.textContent =
+            'Existing WooCommerce product selected';
+
+        productMode.className =
+            'product-mode existing';
+
+
+    } else {
+
+        state.selectedProduct =
+            null;
+
+
+        categorySelect.disabled =
+            false;
+
+        categorySelect.classList.remove(
+            'woocommerce-filled'
+        );
+
+        categoryReadonlyNote.classList.remove(
+            'show'
+        );
+
+
+        priceInput.readOnly =
+            false;
+
+        priceInput.classList.remove(
+            'woocommerce-filled'
+        );
+
+        priceReadonlyNote.classList.remove(
+            'show'
+        );
+
+
+        selectedProductBox.classList.remove(
+            'show'
+        );
+
+
+        productMode.textContent =
+            'New WooCommerce product';
+
+        productMode.className =
+            'product-mode new';
+
+    }
+
+
+    saveButton.textContent =
+        'Update Pending Item';
+
+
+    cancelEditButton.style.display =
+        'block';
+
+
+    showMessage(
+        'Editing pending item #' +
+        item.id +
+        '.',
+        'success'
+    );
+
+
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+
+}
+
+
+/* -------------------------------------------------------
+   Delete Pending Item
+------------------------------------------------------- */
+
+async function deletePendingItem(id) {
+
+    const confirmed =
+        window.confirm(
+            'Delete this pending Quick Add item?'
+        );
+
+
+    if (!confirmed) {
+
+        return;
+
+    }
+
+
+    try {
+
+        const result =
+            await pendingApi(
+                'delete',
+                {
+                    id: id
+                }
+            );
+
+
+        showMessage(
+            result.message ||
+            'Pending item deleted.',
+            'success'
+        );
+
+
+        if (
+            editingItemId &&
+            Number(editingItemId) ===
+            Number(id)
+        ) {
+
+            resetQuickAddForm();
+
+        }
+
+
+        await Promise.all([
+            loadPendingItems(),
+            loadAddedItems()
+        ]);
+
+
+    } catch (error) {
+
+        console.error(
+            'Delete pending item error:',
+            error
+        );
+
+
+        showMessage(
+            error.message ||
+            'Unable to delete pending item.',
+            'error'
+        );
+
+    }
+
+}
+
+
+/* -------------------------------------------------------
+   Add Pending Item To WooCommerce
+------------------------------------------------------- */
+
+async function addPendingItemToWooCommerce(
+    id,
+    button
+) {
+
+    const item =
+        pendingItems.find(
+            row =>
+                Number(row.id) ===
+                Number(id)
+        );
+
+
+    if (!item) {
+
+        showMessage(
+            'Pending item could not be found.',
+            'error'
+        );
+
+        return;
+
+    }
+
+
+    const confirmed =
+        window.confirm(
+            'Add "' +
+            (item.product_name || 'this item') +
+            '" to WooCommerce?'
+        );
+
+
+    if (!confirmed) {
+
+        return;
+
+    }
+
+
+    const originalText =
+        button.textContent;
+
+
+    button.disabled =
+        true;
+
+    button.textContent =
+        'Adding...';
+
+
+    try {
+
+        /*
+         * This API will be created separately.
+         *
+         * It will:
+         * - update existing product stock OR
+         * - create a new WooCommerce product
+         * - delete the pending DB record after success
+         */
+
+        const response =
+            await fetch(
+                API_BASE +
+                'add-to-woocommerce.php',
+                {
+                    method: 'POST',
+
+                    credentials:
+                        'same-origin',
+
+                    headers: {
+                        'Accept':
+                            'application/json',
+
+                        'Content-Type':
+                            'application/json'
+                    },
+
+                    body:
+                        JSON.stringify({
+                            id: id
+                        })
+                }
+            );
+
+
+        const result =
+            await response.json();
+
+
+        if (
+            !response.ok ||
+            !result.success
+        ) {
+
+            throw new Error(
+                result.message ||
+                result.error ||
+                'Unable to add item to WooCommerce.'
+            );
+
+        }
+
+
+        showMessage(
+            result.message ||
+            'Item successfully added to WooCommerce.',
+            'success'
+        );
+
+
+        await Promise.all([
+            loadPendingItems(),
+            loadAddedItems()
+        ]);
+
+
+    } catch (error) {
+
+        console.error(
+            'Add to WooCommerce error:',
+            error
+        );
+
+
+        showMessage(
+            error.message ||
+            'Unable to add item to WooCommerce.',
+            'error'
+        );
+
+
+        button.disabled =
+            false;
+
+        button.textContent =
+            originalText;
+
+    }
+
+}
+
+
+/* -------------------------------------------------------
+   Reset Form
+------------------------------------------------------- */
+
+function resetQuickAddForm() {
+
+    quickAddForm.reset();
+
+
+    editingItemId =
+        null;
+
+
+    productId.value =
+        '';
+
+
+    state.selectedProduct =
+        null;
+
+
+    categorySelect.disabled =
+        false;
+
+    categorySelect.classList.remove(
+        'woocommerce-filled'
+    );
+
+    categoryReadonlyNote.classList.remove(
+        'show'
+    );
+
+
+    priceInput.readOnly =
+        false;
+
+    priceInput.classList.remove(
+        'woocommerce-filled'
+    );
+
+    priceReadonlyNote.classList.remove(
+        'show'
+    );
+
+
+    selectedProductBox.classList.remove(
+        'show'
+    );
+
+
+    quantityInput.value =
+        1;
+
+
+    document.getElementById(
+        'added_date'
+    ).value =
+        new Date()
+            .toISOString()
+            .slice(
+                0,
+                10
+            );
+
+
+    addedByInput.value =
+        <?php
+        echo json_encode(
+            $current_username,
+            JSON_HEX_TAG |
+            JSON_HEX_AMP |
+            JSON_HEX_APOS |
+            JSON_HEX_QUOT
+        );
+        ?>;
+
+
+    productMode.textContent =
+        'New WooCommerce product';
+
+    productMode.className =
+        'product-mode new';
+
+
+    saveButton.textContent =
+        'Save Quick Add Item';
+
+
+    cancelEditButton.style.display =
+        'none';
+
+
+    closeProductDropdown();
+
+}
+
+
+/* -------------------------------------------------------
+   Cancel Edit
+------------------------------------------------------- */
+
+cancelEditButton.addEventListener(
+    'click',
+    function() {
+
+        resetQuickAddForm();
+
+        showMessage(
+            'Edit cancelled.',
+            'success'
+        );
+
+    }
+);
+
+
+/* -------------------------------------------------------
+   Form Submit
+------------------------------------------------------- */
+
+quickAddForm.addEventListener(
+    'submit',
+    async function(event) {
+
+        event.preventDefault();
+
+
+        saveButton.disabled =
+            true;
+
+
+        try {
+
+            let quantity =
+                parseInt(
+                    quantityInput.value,
+                    10
+                );
+
+
+            if (
+                isNaN(quantity) ||
+                quantity < 1
+            ) {
+
+                quantity =
+                    1;
+
+                quantityInput.value =
+                    1;
+
+            }
+
+
+            let price =
+                priceInput.value.trim();
+
+
+            if (
+                price === ''
+            ) {
+
+                price =
+                    '0.00';
+
+            }
+
+
+            const data = {
+
+                product_id:
+                    productId.value ||
+                    null,
+
+                product_name:
+                    productInput.value.trim(),
+
+                category_id:
+                    categorySelect.value || null,
+
+                category_name:
+                    categorySelect.options[
+                        categorySelect.selectedIndex
+                    ]?.dataset.categoryName ||
+                    categorySelect.options[
+                        categorySelect.selectedIndex
+                    ]?.text.trim() || '',
+
+                quantity:
+                    quantity,
+
+                price:
+                    price,
+
+                container_id:
+                    document.getElementById(
+                        'container_id'
+                    ).value.trim(),
+
+                added_date:
+                    document.getElementById(
+                        'added_date'
+                    ).value
+
+            };
+
+
+            if (
+                !data.product_name
+            ) {
+
+                throw new Error(
+                    'Product name is required.'
+                );
+
+            }
+
+
+            if (
+                !data.category_id
+            ) {
+
+                throw new Error(
+                    'Please select a category.'
+                );
+
+            }
+
+
+            if (
+                !data.added_date
+            ) {
+
+                throw new Error(
+                    'Added date is required.'
+                );
+
+            }
+
+
+            if (
+                Number(data.quantity) < 1
+            ) {
+
+                throw new Error(
+                    'Quantity must be at least 1.'
+                );
+
+            }
+
+
+            if (
+                Number(data.price) < 0
+            ) {
+
+                throw new Error(
+                    'Price cannot be negative.'
+                );
+
+            }
+
+
+            let result;
+
+
+            if (
+                editingItemId
+            ) {
+
+                result =
+                    await pendingApi(
+                        'update',
+                        {
+                            id:
+                                editingItemId,
+
+                            ...data
+                        }
+                    );
+
+
+            } else {
+
+                result =
+                    await pendingApi(
+                        'save',
+                        data
+                    );
+
+            }
+
+
+            showMessage(
+                result.message ||
+                (
+                    editingItemId
+                        ? 'Pending item updated.'
+                        : 'Quick Add item saved as pending.'
+                ),
+                'success'
+            );
+
+
+            resetQuickAddForm();
+
+
+            await Promise.all([
+            loadPendingItems(),
+            loadAddedItems()
+        ]);
+
+
+        } catch (error) {
+
+            console.error(
+                'Quick Add save error:',
+                error
+            );
+
+
+            showMessage(
+                error.message ||
+                'Unable to save pending item.',
+                'error'
+            );
+
+
+        } finally {
+
+            saveButton.disabled =
+                false;
+
+        }
+
+    }
+);
+
+
+/* -------------------------------------------------------
+   Initialisation
+------------------------------------------------------- */
+
+loadCategories();
+
+setNewProductMode();
+
+loadPendingItems();
+
+
+
+</script>
+
+</body>
+
+</html>

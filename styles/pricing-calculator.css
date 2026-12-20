@@ -1,0 +1,207 @@
+/* Pricing Calculator Styles - Admin Only */
+
+.pricing-display-container {
+    margin-top: 15px;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: #f9f8f5;
+    border-radius: 8px;
+    border-left: 4px solid #b3a08e;
+}
+
+.pricing-breakdown {
+    width: 100%;
+}
+
+.pricing-breakdown h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #b3a08e;
+    margin: 0 0 12px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pricing-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pricing-row {
+    display: grid;
+    grid-template-columns: 1fr 0.6fr 0.8fr;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    background: white;
+    border: 1px solid #e8e6e1;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.pricing-row:hover {
+    border-color: #b3a08e;
+    background: #faf9f7;
+    box-shadow: 0 2px 6px rgba(179, 160, 142, 0.1);
+}
+
+.pricing-left {
+    display: flex;
+    align-items: center;
+}
+
+.user-type {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #333;
+}
+
+.pricing-center {
+    display: flex;
+    justify-content: center;
+}
+
+.discount-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    background: #e8f4f8;
+    color: #0c5a7a;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.pricing-right {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.final-price {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #b3a08e;
+}
+
+/* Empty State */
+.pricing-display-empty {
+    padding: 20px;
+    text-align: center;
+    color: #999;
+}
+
+.pricing-display-empty p {
+    font-size: 0.9rem;
+    margin: 0;
+    font-style: italic;
+}
+
+/* Error State */
+.pricing-error {
+    padding: 15px;
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 6px;
+    color: #721c24;
+}
+
+.pricing-error p {
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+/* Different user type colors for visual distinction */
+.pricing-row:nth-child(1) .discount-badge {
+    background: #fef3cd;
+    color: #856404;
+}
+
+.pricing-row:nth-child(2) .discount-badge {
+    background: #d4edda;
+    color: #155724;
+}
+
+.pricing-row:nth-child(3) .discount-badge {
+    background: #cfe2ff;
+    color: #084298;
+}
+
+.pricing-row:nth-child(4) .discount-badge {
+    background: #f8d7da;
+    color: #842029;
+}
+
+.pricing-row:nth-child(5) .discount-badge {
+    background: #e2e3e5;
+    color: #383d41;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .pricing-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .pricing-left,
+    .pricing-center,
+    .pricing-right {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .pricing-center,
+    .pricing-right {
+        border-top: 1px solid #e8e6e1;
+        padding-top: 6px;
+    }
+
+    .discount-badge {
+        font-size: 0.8rem;
+        padding: 3px 8px;
+    }
+
+    .final-price {
+        font-size: 0.95rem;
+    }
+
+    .user-type {
+        font-size: 0.85rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .pricing-display-container {
+        padding: 12px;
+        margin-top: 12px;
+        margin-bottom: 15px;
+    }
+
+    .pricing-breakdown h4 {
+        font-size: 0.85rem;
+        margin-bottom: 10px;
+    }
+
+    .pricing-row {
+        padding: 8px 10px;
+        border-radius: 4px;
+    }
+
+    .pricing-rows {
+        gap: 6px;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .pricing-display-container {
+        page-break-inside: avoid;
+        border: 2px solid #b3a08e;
+        background: white;
+    }
+
+    .pricing-row {
+        page-break-inside: avoid;
+    }
+}

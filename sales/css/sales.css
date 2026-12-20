@@ -1,0 +1,309 @@
+/* Sales View - Read-Only Styling */
+
+:root {
+    --sales-primary: #0c5a7a;
+    --sales-light: #e7f3ff;
+    --sales-border: #b3d9ff;
+    --admin-primary: #b3a08e;
+    --text-dark: #333;
+    --text-light: #666;
+    --bg-light: #f9f9f9;
+    --border-light: #ddd;
+    --success: #155724;
+    --success-bg: #d4edda;
+    --warning: #721c24;
+    --warning-bg: #f8d7da;
+}
+
+/* Read-Only Field Styling */
+.read-only-field {
+    background: var(--bg-light);
+    border: 1px solid var(--border-light);
+    padding: 10px 12px;
+    border-radius: 4px;
+    color: var(--text-light);
+    font-style: italic;
+}
+
+.read-only-field:focus {
+    background: var(--bg-light);
+    border-color: var(--border-light);
+    outline: none;
+}
+
+/* Sales-specific colors */
+.sales-primary-color {
+    color: var(--sales-primary);
+}
+
+.sales-bg-light {
+    background: var(--sales-light);
+    border: 1px solid var(--sales-border);
+}
+
+/* Status Indicators */
+.status-readonly {
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    display: inline-block;
+}
+
+.status-readonly.active {
+    background: var(--success-bg);
+    color: var(--success);
+}
+
+.status-readonly.inactive {
+    background: var(--warning-bg);
+    color: var(--warning);
+}
+
+/* Info Banner */
+.info-banner-readonly {
+    background: var(--sales-light);
+    border-left: 4px solid var(--sales-primary);
+    padding: 12px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+    color: #004085;
+}
+
+/* Sales Header Customization */
+.sales-header {
+    position: relative;
+}
+
+.sales-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(to right, var(--sales-primary), var(--admin-primary));
+    border-radius: 8px 8px 0 0;
+}
+
+/* Table Read-Only Mode */
+table.readonly-table {
+    background: white;
+    border-collapse: collapse;
+    width: 100%;
+}
+
+table.readonly-table thead {
+    background: var(--sales-primary);
+    color: white;
+}
+
+table.readonly-table th,
+table.readonly-table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-light);
+}
+
+table.readonly-table tbody tr:hover {
+    background: var(--bg-light);
+}
+
+table.readonly-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Gallery Grid - Read-Only */
+.gallery-grid-readonly {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.gallery-item-readonly {
+    position: relative;
+    background: white;
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: box-shadow 0.3s ease;
+}
+
+.gallery-item-readonly:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.gallery-image-readonly {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    display: block;
+}
+
+.gallery-caption-readonly {
+    padding: 8px;
+    font-size: 0.85rem;
+    color: var(--text-light);
+    word-break: break-all;
+    background: var(--bg-light);
+}
+
+/* Specification Display */
+.spec-display {
+    background: var(--bg-light);
+    padding: 15px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+}
+
+.spec-row-display {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: 15px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.spec-row-display:last-child {
+    border-bottom: none;
+}
+
+.spec-label-display {
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.spec-value-display {
+    color: var(--text-light);
+    word-break: break-word;
+}
+
+/* Badges for Read-Only View */
+.badge-readonly {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.badge-readonly.hidden {
+    background: #cfe2ff;
+    color: #084298;
+}
+
+.badge-readonly.visible {
+    background: var(--success-bg);
+    color: var(--success);
+}
+
+.badge-readonly.in-stock {
+    background: var(--success-bg);
+    color: var(--success);
+}
+
+.badge-readonly.out-of-stock {
+    background: var(--warning-bg);
+    color: var(--warning);
+}
+
+/* Disabled Appearance */
+.disabled-appearance {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: var(--bg-light) !important;
+    border-color: var(--border-light) !important;
+}
+
+/* Read-Only Text Display */
+.readonly-text {
+    padding: 10px 12px;
+    background: var(--bg-light);
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    color: var(--text-light);
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    word-break: break-word;
+}
+
+.readonly-text.multiline {
+    min-height: 100px;
+    white-space: pre-wrap;
+    align-items: flex-start;
+    padding-top: 12px;
+}
+
+/* Empty State */
+.readonly-empty {
+    color: var(--text-light);
+    font-style: italic;
+    padding: 10px 0;
+}
+
+/* Link styling in read-only mode */
+.readonly-link {
+    color: var(--sales-primary);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.readonly-link:hover {
+    color: var(--admin-primary);
+    text-decoration: underline;
+}
+
+/* Section separator */
+.section-separator-readonly {
+    border-top: 2px solid var(--sales-primary);
+    margin-top: 30px;
+    margin-bottom: 20px;
+    padding-top: 20px;
+}
+
+.section-title-readonly {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--admin-primary);
+    margin-bottom: 15px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .gallery-grid-readonly {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+
+    .spec-row-display {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .spec-label-display {
+        font-size: 0.9rem;
+    }
+}
+
+/* Print-friendly styling */
+@media print {
+    .sales-header,
+    .button-group,
+    .btn,
+    .info-banner-readonly {
+        display: none;
+    }
+
+    .view-container {
+        box-shadow: none;
+        border: 1px solid #ccc;
+    }
+
+    .readonly-text {
+        border: none;
+        background: white;
+    }
+}
