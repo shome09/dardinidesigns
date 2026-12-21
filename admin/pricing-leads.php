@@ -1163,7 +1163,7 @@ if (!$result) {
 
 
         <div id="pricing-leads-tab" class="lead-tab-content active">
-            <!-- edited by sonia --><!-- edited by sonia -->
+            <!-- edited by sonia -->new code added<!-- edited by sonia -->
         <?php
 
         // Calculate stats
