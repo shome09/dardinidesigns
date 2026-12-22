@@ -142,6 +142,10 @@ if (
 
     } catch (Throwable $e) {
 
+        if (function_exists('admin_report_exception')) {
+            admin_report_exception($e);
+        }
+
         echo json_encode([
 
             'success' => false,
@@ -244,6 +248,7 @@ if ($parent_category && isset($parent_category['id'])) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <?php if (function_exists('admin_error_reporter_script')) admin_error_reporter_script(); ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Countertops Dashboard - Dardini Designs</title>
