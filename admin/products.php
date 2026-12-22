@@ -141,7 +141,6 @@ if (
 
 
     } catch (Throwable $e) {
-        if (function_exists('admin_report_exception')) admin_report_exception($e);
 
         echo json_encode([
 
@@ -245,7 +244,6 @@ if ($parent_category && isset($parent_category['id'])) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<?php if (function_exists('admin_error_reporter_script')) admin_error_reporter_script(); ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Countertops Dashboard - Dardini Designs</title>
@@ -560,6 +558,96 @@ if ($parent_category && isset($parent_category['id'])) {
             .table-wrapper tbody tr.sortable-product-row { grid-template-columns:56px minmax(0,1fr) auto; column-gap:9px; }
             .image-thumb { width:56px; height:56px; }
         }
+
+
+        /* Desktop dashboard refresh: keep mobile rules below this breakpoint unchanged. */
+        @media (min-width: 769px) {
+            body { background:#f3f1ed; color:#38332f; }
+            .admin-container { width:min(100% - 48px, 1320px); max-width:1320px; padding:28px 0 48px; }
+            .admin-header {
+                min-height:88px; margin-bottom:26px; padding:18px 22px;
+                border:1px solid #ebe6e0; border-radius:13px;
+                box-shadow:0 3px 12px rgba(48,39,30,.07);
+            }
+            .admin-header h1 { color:#a99582; font-size:2.15rem; font-weight:700; letter-spacing:-.5px; }
+            .admin-header > div { gap:12px !important; }
+            .admin-header a {
+                padding:11px 18px; border-radius:7px; background:#a99582;
+                font-size:14px; font-weight:600; box-shadow:none;
+            }
+            .admin-header a:hover { background:#88735f; transform:translateY(-1px); }
+            .admin-header a[href="product-categories.php"] { background:#0c607d !important; }
+            .admin-header a[href="?logout=1"] { background:#a58a78 !important; }
+            .admin-tools { gap:9px !important; margin-bottom:22px !important; }
+            .admin-tools a {
+                display:inline-flex; align-items:center; min-height:42px;
+                padding:10px 15px !important; border:1px solid #e7e1da;
+                border-radius:8px !important; background:#fff !important;
+                color:#51483f !important; font-size:13px !important; font-weight:600;
+                text-decoration:none; box-shadow:0 1px 3px rgba(48,39,30,.04);
+                transition:background .2s ease, border-color .2s ease, transform .2s ease;
+            }
+            .admin-tools a:hover { background:#f8f5f1 !important; border-color:#cbbbab; transform:translateY(-1px); }
+            .product-category-tabs { gap:8px; margin:0 0 20px; border-bottom:1px solid #e1dcd5; }
+            .product-category-tabs a {
+                min-width:110px; padding:13px 20px; border-bottom-width:3px;
+                color:#625950; font-size:15px; text-align:center;
+            }
+            .product-category-tabs a.active { color:#176b9a; border-bottom-color:#176b9a; }
+            .filters-container {
+                margin:0 0 20px; padding:20px 22px 16px;
+                border:1px solid #ebe6e0; border-radius:13px;
+                box-shadow:0 3px 12px rgba(48,39,30,.06);
+            }
+            .filters-header { margin-bottom:16px; }
+            .filters-header h3 { color:#a99582; font-size:17px; }
+            .toggle-filters { gap:12px; }
+            .btn-clear-filters { padding:8px 14px; border-radius:7px; color:#5d554d; background:#faf9f7; }
+            .toggle-icon { color:#a99582; }
+            .filters-row {
+                grid-template-columns:minmax(260px,2fr) minmax(170px,1fr) minmax(170px,1fr) minmax(250px,1.35fr);
+                align-items:end; gap:16px; margin-bottom:14px; max-height:500px;
+            }
+            .filter-group.filter-search { grid-column:auto; }
+            .filter-group label { color:#625a52; font-size:12px; margin-bottom:7px; }
+            .filter-group input[type="text"],
+            .filter-group input[type="number"],
+            .filter-group select {
+                min-height:43px; padding:10px 12px; border:1px solid #dedbd6;
+                border-radius:7px; background:#fff; color:#38332f; font-size:14px;
+            }
+            .filter-group input:focus, .filter-group select:focus {
+                border-color:#a99582; box-shadow:0 0 0 3px rgba(169,149,130,.13);
+            }
+            .filter-group.filter-price { grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr); gap:8px; }
+            .filter-group.filter-price label { margin-bottom:7px; }
+            .filter-results { padding-top:12px; color:#756b62; }
+            .filter-results #recordCount { color:#a18b77; }
+            .product-order-actions { justify-content:flex-end; margin:0 0 12px; }
+            #saveProductOrder {
+                padding:10px 16px !important; border:0; border-radius:7px;
+                background:#9655ad !important; font-size:13px !important; font-weight:600;
+                box-shadow:0 2px 5px rgba(90,45,110,.14);
+            }
+            #saveProductOrder:hover { background:#804696 !important; }
+            .table-wrapper {
+                overflow:hidden; border:1px solid #e8e2db; border-radius:12px;
+                box-shadow:0 3px 12px rgba(48,39,30,.06);
+            }
+            .table-wrapper table { min-width:100%; table-layout:auto; }
+            .table-wrapper table thead { background:#a99582; }
+            .table-wrapper table th { padding:15px 13px; font-size:13px; font-weight:650; white-space:nowrap; }
+            .table-wrapper table td { padding:14px 13px; border-bottom:1px solid #eeeae5; vertical-align:middle; font-size:14px; }
+            .table-wrapper table tbody tr { background:#fff; transition:background .15s ease; }
+            .table-wrapper table tbody tr:hover { background:#faf8f5; }
+            .image-thumb { width:58px; height:58px; border-radius:8px; object-fit:cover; }
+            .category-badge { background:#ad9986; padding:5px 11px; font-size:12px; }
+            .stock-badge, .hidden-badge { padding:6px 10px; border-radius:5px; font-size:12px; }
+            .actions { gap:7px; white-space:nowrap; }
+            .actions .btn { padding:8px 13px; border-radius:6px; font-size:13px; font-weight:600; }
+            .empty-state { border:1px solid #ebe6e0; border-radius:12px; box-shadow:0 2px 8px rgba(48,39,30,.04); }
+        }
+
     </style>
 </head>
 <body>
