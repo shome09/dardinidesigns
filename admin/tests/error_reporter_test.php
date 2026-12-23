@@ -55,3 +55,8 @@ try {
     }
     rmdir($root);
 }
+
+foreach (['2026-01-15T12:00:00Z'=>'2026-01-15 04:00:00 PST','2026-07-15T12:00:00Z'=>'2026-07-15 05:00:00 PDT'] as $instant=>$expected) {
+    if (admin_error_timestamp(new DateTimeImmutable($instant)) !== $expected) throw new RuntimeException('Pacific timestamp/DST failed.');
+}
+echo "Pacific winter/summer timestamps passed.\n";

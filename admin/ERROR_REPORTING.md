@@ -2,7 +2,7 @@
 
 Technical errors can notify a Teams chat from local, sandbox and production.
 Cards contain the authenticated Admin user's name/email, relative file and line,
-concise error, severity, environment, Asia/Kolkata time and request identifier.
+concise error, severity, environment, US Pacific time (`America/Los_Angeles`: PST in winter, PDT in summer) and request identifier.
 Expected validation such as invalid form input, unknown products and insufficient
 inventory is excluded. No database table, queue or scheduled worker is required.
 

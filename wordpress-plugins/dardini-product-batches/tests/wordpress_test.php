@@ -184,6 +184,7 @@ try {
     clean_post_cache($id);
     expectBatch(wc_get_product($id)->get_status('edit') === 'publish', 'Reactivation should restore the original listing status.');
     require __DIR__ . '/manual_orders_test.php';
+    require __DIR__ . '/invoice_financials_test.php';
     wp_set_current_user(0);
     expectBatch(!Dardini_Batch_API::can_read() && !Dardini_Batch_API::can_write(), 'Unauthenticated callers must not access batch records.');
     $unauthorisedRequest = new WP_REST_Request('GET', '/wc/v3/dardini-batches');

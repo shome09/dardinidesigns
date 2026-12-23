@@ -2,6 +2,23 @@
 
 This log begins on 2026-12-15; existing manual-sale/FIFO code predates this entry.
 
+## 2026-12-23: Apply confirmed invoice financial breakdowns (1.2.0)
+
+- Added `includes/invoice-financials.php` and registered a permission-checked
+  GET/POST financial endpoint: transactional Woo CRUD, locked snapshot comparison,
+  deterministic discount/tax allocation, coupon removal, signed fees/shipping,
+  before/after audit and operation replay. Paid/unpaid supported; cancelled/refunded
+  rejected. No stock, payment or status transitions are requested.
+- Added `tests/invoice_financials_test.php` and `tests/concurrent_invoice.php`;
+  extended the isolated WordPress suite. Checks cover paid/unpaid, confirmation
+  contracts, duplicate/stale/concurrent requests, coupons, signed fees, failed-save
+  rollback and unchanged tracked FIFO allocations in legacy and HPOS storage.
+- No new schema: existing operation tables and transactional order/audit tables
+  are prerequisites. `./bin/brew lgtm` is unavailable in this workspace.
+- Deployment: none. This shared plugin has no sandbox/production directory copies.
+  Deploy runtime on each configured Woo store before the new Admin overwrite UI.
+  Root `INVOICE_ORDER_TOTAL_DEPLOYMENT_20261223.md` records rollout and rollback.
+
 ## 2026-12-18: Finish recovery verification and startup reference
 
 - Added `AGENTS.md` to load the plugin history, workspace map and stock workflow

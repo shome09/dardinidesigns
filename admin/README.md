@@ -42,10 +42,11 @@ changes before submission, the server rejection displays the same message.
 
 ## Invoice amounts and customer terms
 
-Invoice product totals, discount, fees, shipping and tax can be edited without
-changing WooCommerce. The breakdown must balance to the locked order total
-before saving or downloading. Builder, Fabricator and Homeowner terms templates
-can be maintained separately and customised per invoice. See
+Invoice product totals, discount, fees, shipping, tax and grand total can be edited
+without changing WooCommerce. The breakdown must balance to the edited invoice total
+before saving or downloading. A separate confirmed action optionally copies the
+full financial breakdown to paid/unpaid orders, excluding cancelled/refunded ones.
+Builder, Fabricator and Homeowner terms templates can be maintained separately and customised per invoice. See
 [Invoice editing](INVOICE_EDITING.md) for the new migration and workflow.
 
 ## Order note text

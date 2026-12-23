@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Document revision | 0.1, prepared 2026-12-21, Asia/Kolkata |
+| Document revision | 0.2, updated 2026-12-23, Asia/Kolkata |
 | Plan status | **AWAITING EXPLICIT USER APPROVAL** |
 | Application implementation | **NOT AUTHORISED BY THIS DOCUMENT'S CREATION** |
 | Scope | Unified Admin, Sales and DIMS business platform |
@@ -266,8 +266,10 @@ Verified → User accepted → Live → Legacy retired. Never skip states by inf
   customer without an explicit mapping. Preserve all source identifiers.
 - Keep currency-aware decimal/minor-unit calculations; do not introduce binary
   floating-point rounding into persisted financial reconciliation.
-- Invoice equation: product totals − discount + fees + shipping + tax = fixed
-  current Woo order total. Fees may be signed. Keep currency/quantity/line checks,
+- Invoice equation: product totals − discount + fees + shipping + tax = edited
+  invoice total. Default invoice actions do not change WooCommerce; preserve the
+  separate confirmed full-breakdown overwrite for paid/unpaid orders, excluding
+  cancelled/refunded orders, with conflict checks, audit snapshots and safe retries. Fees may be signed. Keep currency/quantity/line checks,
   read-only refunds, preview/save differences and previous-draft preservation.
 - Preserve invoice store/order isolation and older JSON drafts. Terms selection
   copies a snapshot; subsequent shared-template changes cannot rewrite it.
@@ -642,7 +644,7 @@ evidence, remaining gaps, blocked decisions and the exact next task.
 | Field | Value |
 | --- | --- |
 | Status | Awaiting explicit user approval |
-| Revision presented | 0.1 |
+| Revision presented | 0.2 |
 | User approval statement/reference | Not received |
 | Approval date/time | Not set |
 | Week 1 start | Not set |
@@ -729,4 +731,5 @@ documentation revert; preserve the pending implementation approval gate.
 
 | Revision | Date | Change |
 | --- | --- | --- |
+| 0.2 | 2026-12-23 | Update invoice parity rules for editable total and explicit order overwrite; Laravel implementation approval remains pending |
 | 0.1 | 2026-12-21 | Initial detailed guide; user-confirmed Woo/gradual/Livewire decisions; revised 3–4 month target at 4 h/day; implementation remains pending approval |

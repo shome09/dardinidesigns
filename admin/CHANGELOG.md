@@ -5,6 +5,25 @@ See the [workspace map](../REPOSITORY_MAP.md) and
 [logging instructions](../AGENTS.md). Newest entries first; dates use
 Asia/Kolkata. This log starts on 2026-12-15 and does not reconstruct earlier work.
 
+## 2026-12-23: Editable invoice total, confirmed order overwrite and Pacific alerts
+
+- Updated invoice helper/page/JS and added `includes/invoice-order.php`: editable
+  invoice-only total, balanced Save/PDF, legacy drafts and a separate server-side
+  full-breakdown order confirmation with stable retry identity and conflict checks.
+- Paid/unpaid orders are supported; cancelled/refunded orders are rejected.
+  Normal invoice actions do not write orders. The updated shared plugin is required
+  for overwrites; quantities, stock, status and payment records are preserved.
+- Teams reporter timestamps now use America/Los_Angeles (PST/PDT). Updated
+  `ERROR_REPORTING.md`, `INVOICE_EDITING.md`, `README.md` and relevant tests.
+- Checks: editable-total red/green, persistence, HTTP/PDF/confirmation/retry,
+  synthetic browser and reporter tests; isolated legacy/HPOS WooCommerce tests
+  cover concurrency, coupon replacement, refunds, rollback and FIFO preservation.
+  Final copied-runtime outcomes and full file inventory are in the root
+  `INVOICE_ORDER_TOTAL_DEPLOYMENT_20261223.md`. `./bin/brew lgtm` is unavailable.
+- Shared task files were synced locally with environment settings/history retained.
+  Deployment: none. No new SQL schema or environment variable is required;
+  deploy plugin 1.2.0 to each configured store before the matching Admin runtime.
+
 ## 2026-12-20: Prepare local source for GitHub
 
 - Added credential-free `wp_media_config.example.php`; the configured original remains local.

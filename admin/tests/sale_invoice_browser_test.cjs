@@ -6,9 +6,9 @@ const {spawn, spawnSync} = require('node:child_process');
 const assert = require('node:assert/strict');
 const root = path.resolve(process.env.DARDINI_ADMIN_TEST_ROOT || path.join(__dirname, '..'));
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'invoice-editor-ui-'));
-function render(name, setup) {
+function render(name, setup, prefix = '') {
     const source = fs.readFileSync(path.join(root, name), 'utf8');
-    const fixture = path.join(temporary, name);
+    const fixture = path.join(temporary, prefix + name);
     const html = source.slice(source.toLowerCase().indexOf('<!doctype html>')).replace('src="js/sale-invoice.js"', 'src="file://' + root + '/js/sale-invoice.js"');
     fs.writeFileSync(fixture, '<?php require ' + JSON.stringify(path.join(root, 'includes/sale-invoice.php')) + ';' + setup + '?>' + html);
     const result = spawnSync('php', [fixture], {encoding:'utf8'});
@@ -20,6 +20,8 @@ $fields=sale_invoice_defaults($order);$model=sale_invoice_model($order,$fields);
 $termsTemplates=['builder'=>'Builder saved terms','fabricator'=>'Fabricator <script>alert(1)</script>','homeowner'=>'Homeowner saved terms'];
 $preview=sale_invoice_html($order,$fields);`;
 const invoice = render('sale-invoice.php',setup);
+const confirmation = render('sale-invoice.php',setup+`$pendingOverwrite=['token'=>'fixture','fields'=>$fields,'before'=>['status'=>'processing','total'=>'125.33','discount'=>'10.00','shipping'=>'5.00','tax'=>'8.03','items'=>[]]];`,'confirmation-');
+
 const manager = render('sale-invoice-terms.php',"$csrf='fixture';$error=$notice='';$templates=array_fill_keys(array_keys(SALE_INVOICE_TERMS_TYPES),'Saved terms');");
 const chrome = spawn(process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
     '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--allow-file-access-from-files',
@@ -72,6 +74,11 @@ let socket;
             await evaluate(`const tax=document.getElementById('invoice-amount-tax');tax.value='13.03';tax.dispatchEvent(new Event('input'));`);
             assert.equal(await evaluate(`document.querySelector('[value="download"]').disabled`),false);
             assert.equal(await evaluate(`document.getElementById('invoiceForm').dataset.total`),'12533');
+            await evaluate(`const target=document.getElementById('invoice-total');target.value='150.33';target.dispatchEvent(new Event('input'));`);
+            assert.equal(await evaluate(`document.querySelector('[value="prepare_order"]').disabled`),true);
+            await evaluate(`const target=document.getElementById('invoice-total');target.value='125.33';target.dispatchEvent(new Event('input'));`);
+            assert.equal(await evaluate(`document.querySelector('[value="prepare_order"]').disabled`),false);
+
             await evaluate(`document.querySelector('input[name="invoice[terms_template]"][value="builder"]').click()`);
             assert.equal(await evaluate(`document.getElementById('invoice-terms').value`),'Builder saved terms');
             await evaluate(`document.getElementById('invoice-terms').value='My invoice wording';window.confirmAllowed=false;document.querySelector('input[name="invoice[terms_template]"][value="fabricator"]').click()`);
@@ -85,6 +92,9 @@ let socket;
             assert.equal(await evaluate(`document.querySelector('[value="save"]').disabled`),false);
             await evaluate(`const tax=document.getElementById('invoice-amount-tax');tax.value='1e2';tax.dispatchEvent(new Event('input'));`);
             assert.equal(await evaluate(`document.querySelector('[value="save"]').disabled`),true);
+            assert.equal(await evaluate(`document.documentElement.scrollWidth>innerWidth`),false);
+            await send('Page.navigate',{url:confirmation});await sleep(200);
+            assert.equal(await evaluate(`document.querySelectorAll('[value="confirm_order"]').length`),1);
             assert.equal(await evaluate(`document.documentElement.scrollWidth>innerWidth`),false);
             await send('Page.navigate',{url:manager});await sleep(200);
             assert.equal(await evaluate(`document.querySelectorAll('textarea[required]').length`),3);

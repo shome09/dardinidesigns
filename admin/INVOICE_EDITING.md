@@ -8,20 +8,20 @@ order. These controls never update WooCommerce products, prices, stock or orders
 
 Each product line has an editable invoice total. Descriptions and quantities
 remain from the current order. Edit Discount, Fees, Shipping and Tax separately;
-Subtotal is calculated from the product totals. **Order total stays locked to
-the current WooCommerce order total.** Refunded amounts remain read-only.
+Subtotal is calculated from the product totals. **Invoice total is editable**;
+the current WooCommerce order total is shown separately. Refunded amounts remain read-only.
 
 The required balance is:
 
 ```text
-sum of product totals - discount + fees + shipping + tax = order total
+sum of product totals - discount + fees + shipping + tax = invoice total
 ```
 
 The form displays the difference as you edit. Update preview may show an
 unfinished breakdown, but Save draft and Download PDF require an exact match,
 validated again on the server. For example, lowering a product total by USD 5
 requires a matching increase elsewhere or reduction of discount to retain the
-same order total. Fees may be negative; other edited amounts are non-negative.
+same invoice total. Fees may be negative; other edited amounts are non-negative.
 Use plain decimal amounts without grouping commas, currency symbols or exponent
 notation, with the order currency's precision. Zero amounts are allowed.
 
@@ -31,8 +31,8 @@ Preview and PDF use the same overridden financial model. The current order's
 amount always wins over a submitted total field.
 
 If the order's currency, line IDs or quantities change, use **Reset amounts from
-order**, review the new breakdown and save. If the order total changes, reconcile
-against the new locked total. Reset does not save until you choose Save draft.
+order**, review the new breakdown and save. A saved explicit invoice total remains independent if the order total changes.
+Older drafts without a total override continue using the current order total. Reset does not save until you choose Save draft.
 Older drafts without financial overrides start from the current order amounts.
 
 ## Customer terms
@@ -94,3 +94,38 @@ a sandbox/production copy using local fixtures. The HTTP suite stubs WooCommerce
 uses a temporary localhost server and deletes its isolated store records. The
 terms suite uses temporary tables which shadow the real tables for its own
 connection. Browser tests use synthetic HTML/orders and no remote services.
+
+## Optional WooCommerce order overwrite (2026-12-23)
+
+Normal Save, Preview and PDF actions remain invoice-only. To change the order,
+choose **Overwrite WooCommerce order from invoice…**. The draft is saved first;
+a separate confirmation displays old/new financial values and status. Only
+**Confirm overwrite order** sends the financial write. This supports paid and
+unpaid orders, excluding cancelled/trashed and any partially/fully refunded order.
+
+The full breakdown is copied: product subtotals, proportionally allocated manual
+discount, signed fees, shipping, entered tax and invoice total. Existing coupon
+discounts are removed using WooCommerce's coupon mechanisms; their details remain
+in the before snapshot. Discount cannot exceed product subtotal for an overwrite.
+Existing shipping methods/metadata and fee records are retained where possible.
+Existing tax-rate/component proportions are retained; no rate is invented when
+none exists, and the fallback tax is explicitly labelled **Manual invoice tax**.
+Taxes are copied, not automatically recalculated. Later native WooCommerce
+recalculations can change manual taxes/negative fees: review before recalculating.
+
+Quantities, product/batch identities, stock allocations, status and payment
+transaction records stay unchanged. Changing a paid order does not collect or
+refund money; reconcile the actual payment separately through your normal process.
+
+Concurrent financial changes reject the confirmation. Every write has an operation
+identifier, before/after audit snapshots and a private order note. A timeout may
+mean the remote write succeeded: retry **the same confirmation** to reconcile it.
+Do not discard an uncertain attempt or start a new overwrite without checking the
+order. Confirmations expire after 30 minutes; verify provider state before
+replacing an expired/uncertain confirmation. A failed overwrite keeps the invoice
+draft. If the order succeeded but the local save/reload failed, retry the same
+confirmation; the plugin replays the recorded outcome rather than writing again.
+
+Deploy plugin 1.2.0 on the configured store before the new Admin files. No new
+SQL table or environment variable is required when existing invoice and plugin
+operation tables are installed. See root `INVOICE_ORDER_TOTAL_DEPLOYMENT_20261223.md`.

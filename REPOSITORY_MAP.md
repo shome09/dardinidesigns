@@ -188,6 +188,16 @@ pending item or preserved Sales form rather than creating a replacement.
 Tracked-product sales stop when the batch service is unavailable. Combined
 batch stock is read-only in Admin's Edit Product page.
 
+## Invoice totals and Pacific alerts prepared on 2026-12-23
+
+Invoice total is editable and persisted independently. A separate confirmed action
+can copy the full financial breakdown to paid/unpaid WooCommerce orders, excluding
+cancelled/refunded orders. New helpers: `admin/includes/invoice-order.php` and
+`wordpress-plugins/dardini-product-batches/includes/invoice-financials.php`.
+Teams timestamps use US Pacific time (PST/PDT). See the
+[release inventory and deployment guide](INVOICE_ORDER_TOTAL_DEPLOYMENT_20261223.md).
+Deploy plugin 1.2.0 before Admin. No live deployment or new SQL migration occurred.
+
 ## Invoice editing prepared on 2026-12-18
 
 Local, sandbox and production Admin code now supports invoice-only financial

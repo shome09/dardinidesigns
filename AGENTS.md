@@ -143,6 +143,19 @@
 
 ## Workspace documentation history
 
+### 2026-12-23: Editable invoice total and confirmed order financial overwrite
+
+- Updated invoice/setup, repository-map and Laravel parity documentation; added
+  `INVOICE_ORDER_TOTAL_DEPLOYMENT_20261223.md` with all changed paths and rollout.
+  Teams alerts use Pacific PST/PDT. App/plugin logs retain independent histories.
+- Validation: amount red/green, invoice/PDF/HTTP/browser, reporter and isolated
+  legacy/HPOS transactional/concurrency/FIFO checks; copied-file parity and syntax.
+  `./bin/brew lgtm` is unavailable because there is no `bin/brew` here.
+- Deployment: none. Task files copied to existing Admin environments; shared
+  plugin runtime must reach each store first. No new SQL or environment setting.
+  Laravel implementation remains unapproved; its guide only updates parity rules.
+
+
 ### 2026-12-21: Plan the unified Laravel migration
 
 - Added `LARAVEL_MIGRATION_2027.md` with scope, source/module registry, ownership

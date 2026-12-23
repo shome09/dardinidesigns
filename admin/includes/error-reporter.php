@@ -107,7 +107,7 @@ final class AdminErrorReporter
                 : (session_status() === PHP_SESSION_ACTIVE ? 'Unauthenticated' : 'Identity unavailable');
             $facts = ['User' => mb_substr($user, 0, 255), 'File' => $this->file($file) . ':' . max(0, $line),
                 'Error' => $this->redact($message), 'Severity' => $severity, 'Environment' => ucfirst($this->environment),
-                'Time' => (new DateTimeImmutable('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d H:i:s T'), 'Request' => $this->requestId];
+                'Time' => admin_error_timestamp(new DateTimeImmutable('now')), 'Request' => $this->requestId];
             $fingerprint = hash('sha256', json_encode(array_slice($facts, 0, 5)));
             if (isset($this->seen[$fingerprint])) return;
             $this->seen[$fingerprint] = true;
@@ -231,3 +231,8 @@ function admin_error_reporter_script(): void
 }
 
 AdminErrorReporter::boot();
+
+/** Format alert time independently of the application timezone. */
+function admin_error_timestamp(DateTimeImmutable $time): string {
+    return $time->setTimezone(new DateTimeZone('America/Los_Angeles'))->format('Y-m-d H:i:s T');
+}
