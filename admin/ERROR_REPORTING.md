@@ -47,7 +47,13 @@ same reporter. Existing technical log-only failures also use the reporter,
 while informational log entries retain their normal behaviour. Database exceptions use a generic description and error code;
 SQL statements and connection details are not copied to Teams.
 
-Authenticated HTML pages load `js/error-reporter.js` before page scripts. It
+Authenticated HTML pages load `js/error-reporter.js` before page scripts.
+`requireLogin()` prepares and persists the browser CSRF token while the session
+is writable. The script loader reuses that token after `session_write_close()`,
+including on the invoice and terms pages, without reopening sessions after HTML
+output. A closed session without a persisted token is not instrumented; do not
+create a browser-only token that the server cannot validate. Reporting still
+requires an enabled webhook, Admin scope and authenticated identity. It
 captures JavaScript errors and unhandled promise rejections, strips script query
 strings and sends reports through `api/report-client-error.php`. The endpoint
 requires Admin login, a same-origin request and a session CSRF token. It derives

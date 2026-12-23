@@ -5,6 +5,23 @@ See the [workspace map](../REPOSITORY_MAP.md) and
 [logging instructions](../AGENTS.md). Newest entries first; dates use
 Asia/Kolkata. This log starts on 2026-12-15 and does not reconstruct earlier work.
 
+## 2026-12-23: Load browser error reporting after session close
+
+- `auth.php` now prepares/persists the browser CSRF token after successful Admin
+  authentication. `includes/error-reporter.php` reuses it after session close,
+  fixing missing `window.adminReportError` on invoice and terms pages without
+  reopening sessions or exposing the Teams webhook. Updated `ERROR_REPORTING.md`.
+- Extended handler regressions for closed/persisted, first authenticated visit,
+  missing-token and anonymous cases; preserve helper definitions in the isolated
+  test loader. Closed-session regression failed before the fix and passed after.
+- Checks: PHP handlers, reporter/Pacific formatting and browser JS tests passed;
+  copied runtime/endpoint outcomes are in root `BROWSER_REPORTER_SESSION_FIX_20261223.md`.
+  `./bin/brew lgtm` is unavailable because this workspace has no `bin/brew`.
+- Synced task files to the existing sandbox/production copies, preserving config
+  and independent histories. Sandbox is now `sbx/admin/` (previously `admin_sbx`).
+  Deployment: none. Upload reporter helper before auth.php, clear OPcache and
+  reload the invoice page. No plugin, SQL or environment change is required.
+
 ## 2026-12-23: Editable invoice total, confirmed order overwrite and Pacific alerts
 
 - Updated invoice helper/page/JS and added `includes/invoice-order.php`: editable

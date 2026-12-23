@@ -25,7 +25,7 @@ the independent histories when synchronising environment copies.
 | Environment | Admin history | Sales history |
 | --- | --- | --- |
 | Local | [admin/CHANGELOG.md](admin/CHANGELOG.md) | [sales/CHANGELOG.md](sales/CHANGELOG.md) |
-| Sandbox | [sbx/admin_sbx/CHANGELOG.md](sbx/admin_sbx/CHANGELOG.md) | [sbx/sales_sbx/CHANGELOG.md](sbx/sales_sbx/CHANGELOG.md) |
+| Sandbox | [sbx/admin/CHANGELOG.md](sbx/admin/CHANGELOG.md) | [sbx/sales/CHANGELOG.md](sbx/sales/CHANGELOG.md) |
 | Production | [prod/admin/CHANGELOG.md](prod/admin/CHANGELOG.md) | [prod/sales/CHANGELOG.md](prod/sales/CHANGELOG.md) |
 
 DIMS history: [dims/CHANGELOG.md](dims/CHANGELOG.md). Its startup instructions
@@ -41,7 +41,7 @@ history is kept in the root `AGENTS.md`.
 | Role | Admin directory | Sales directory | Configured WooCommerce host |
 | --- | --- | --- | --- |
 | Local working source | `admin/` | `sales/` | `devtest.dardinidesigns.com` |
-| Sandbox copy | `sbx/admin_sbx/` | `sbx/sales_sbx/` | `devtest.dardinidesigns.com` |
+| Sandbox copy | `sbx/admin/` | `sbx/sales/` | `devtest.dardinidesigns.com` |
 | Production copy | `prod/admin/` | `prod/sales/` | `dardinidesigns.com` |
 
 These are plain PHP applications with JavaScript and CSS, rather than separate
@@ -53,13 +53,18 @@ See [GitHub source setup](GITHUB_SOURCE_SETUP.md) before cloning or deploying.
 
 The hosted URL paths remain `/admin/` and `/sales/` in both environments.
 Upload the contents of the selected environment directories into those paths;
-the `_sbx` suffix is a local folder name, not a public URL.
+historical `_sbx` names were local folder names, not public URLs.
 
-Sales loads `../admin/auth.php` and, on its legacy pages, `../admin/db.php`.
-Sandbox's `admin_sbx` and `sales_sbx` names do not satisfy that relative path
-when served directly from their current directory layout. A local sandbox
-preview needs a document root exposing sibling `admin` and `sales` directories.
-Both apps also reference root-relative `/admin`, `/sales` and `/styles` assets.
+Sales loads `../admin/auth.php` and, on legacy pages, `../admin/db.php`.
+The current sandbox directories are sibling `sbx/admin/` and `sbx/sales/`, renamed
+from `admin_sbx`/`sales_sbx` as observed on 2026-12-23. Use these existing
+counterparts; do not recreate the old names. Serve their parent as the document
+root for `/admin/` and `/sales/`, with the required `/styles/` assets available.
+Historical inventories retain the paths present when they were recorded.
+
+Browser error reporting prepares a persisted token during `requireLogin()` and
+can load after a page releases its session lock, including invoice/terms pages.
+See [the session-close fix and deployment inventory](BROWSER_REPORTER_SESSION_FIX_20261223.md).
 
 ## Runtime graph
 
@@ -285,7 +290,7 @@ Target a copied runtime through the local harness, for example:
 ```sh
 DARDINI_ADMIN_TEST_ROOT="$PWD/prod/admin" php admin/tests/edit_product_batches_test.php
 DARDINI_SALES_TEST_ROOT="$PWD/prod/sales" php sales/tests/record_sale_batches_test.php
-php admin/tests/environment_endpoints_test.php sbx/admin_sbx
+php admin/tests/environment_endpoints_test.php sbx/admin
 ```
 
 `admin/tests/product_batches_browser_test.cjs` uses installed Chrome and synthetic

@@ -219,15 +219,25 @@ function admin_error_log(string $message): bool
     return error_log($message);
 }
 
+/** Persist before session_write_close(); only reuse persisted tokens after closing. */
+function admin_error_browser_token(): ?string
+{
+    $reporter = AdminErrorReporter::current();
+    if ($reporter === null || !$reporter->inScope() || !$reporter->enabled() || empty($_SESSION['admin_logged_in'])) return null;
+    try {
+        $token = $_SESSION['admin_error_csrf'] ?? null;
+        if (is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token)) return $token;
+        if (session_status() !== PHP_SESSION_ACTIVE) return null;
+        return $_SESSION['admin_error_csrf'] = bin2hex(random_bytes(32));
+    } catch (Throwable $failure) { @error_log('Admin error reporter: browser bootstrap failed.'); }
+    return null;
+}
+
 /** Place before other page scripts; never exposes the webhook to the browser. */
 function admin_error_reporter_script(): void
 {
-    $reporter = AdminErrorReporter::current();
-    if ($reporter === null || !$reporter->inScope() || !$reporter->enabled() || session_status() !== PHP_SESSION_ACTIVE || empty($_SESSION['admin_logged_in'])) return;
-    try {
-        $_SESSION['admin_error_csrf'] ??= bin2hex(random_bytes(32));
-        echo '<script src="/admin/js/error-reporter.js" data-csrf="' . htmlspecialchars($_SESSION['admin_error_csrf'], ENT_QUOTES, 'UTF-8') . '"></script>';
-    } catch (Throwable $failure) { @error_log('Admin error reporter: browser bootstrap failed.'); }
+    $token = admin_error_browser_token();
+    if ($token !== null) echo '<script src="/admin/js/error-reporter.js" data-csrf="' . htmlspecialchars($token, ENT_QUOTES, 'UTF-8') . '"></script>';
 }
 
 AdminErrorReporter::boot();

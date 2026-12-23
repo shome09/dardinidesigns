@@ -5,7 +5,7 @@
 - Read `REPOSITORY_MAP.md` before working on Admin, Sales or DIMS.
 - Read `CHANGELOG.md` in every app directory involved in the task before editing.
   The seven tracked app directories are `admin/`, `sales/`, `dims/`,
-  `sbx/admin_sbx/`, `sbx/sales_sbx/`, `prod/admin/` and `prod/sales/`.
+  `sbx/admin/`, `sbx/sales/`, `prod/admin/` and `prod/sales/`.
 - Re-read the relevant source files and any more specific `AGENTS.md` files.
   Preserve user edits and comments. Logs provide context; current files establish
   actual behaviour. Do not assume environment copies match or are deployed.
@@ -97,8 +97,8 @@
   any local app task, propagate its added, modified, renamed and removed files
   to the matching sandbox and production directories in the same task. This
   synchronisation is authorised by default; do not ask for permission again.
-- Use `admin/` as the source for `sbx/admin_sbx/` and `prod/admin/`, and `sales/`
-  as the source for `sbx/sales_sbx/` and `prod/sales/`. For other apps, discover
+- Use `admin/` as the source for `sbx/admin/` and `prod/admin/`, and `sales/`
+  as the source for `sbx/sales/` and `prod/sales/`. For other apps, discover
   existing counterparts before syncing. If none exist, report that limitation;
   do not invent environment paths or create a new environment as part of a sync.
 - Read the destination instructions, logs and current files before changing them.
@@ -142,6 +142,18 @@
   deployment steps does not itself authorise a live deployment.
 
 ## Workspace documentation history
+
+### 2026-12-23: Fix browser reporter session-close coverage
+
+- Auth now persists browser-reporting CSRF before session close; helper can emit
+  its script after release. Updated tests/docs and copied task files to existing
+  environments. Root `BROWSER_REPORTER_SESSION_FIX_20261223.md` records all files.
+- Updated active sandbox mappings to the observed `sbx/admin/` and `sbx/sales/`
+  directories; historical records retain their original path names.
+- Validation: closed-session red/green, reporter/handler/browser and endpoint
+  security regressions, syntax and copy parity. `./bin/brew lgtm` is unavailable.
+- Deployment: none. Helper-first then auth; no SQL/plugin/settings changes.
+
 
 ### 2026-12-23: Editable invoice total and confirmed order financial overwrite
 
