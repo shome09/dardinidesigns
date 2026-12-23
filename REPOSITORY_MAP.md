@@ -66,6 +66,17 @@ Browser error reporting prepares a persisted token during `requireLogin()` and
 can load after a page releases its session lock, including invoice/terms pages.
 See [the session-close fix and deployment inventory](BROWSER_REPORTER_SESSION_FIX_20261223.md).
 
+## Current deployment ZIPs
+
+After syncing task-related app changes, use
+`python3 package_environments.py --app admin --app sales` (select only affected
+apps for routine tasks), then repeat with `--verify-only`. Existing targets are
+`sbx/admin.zip`, `sbx/sales.zip`, `prod/admin.zip` and `prod/sales.zip`.
+The current [package verification report](ENVIRONMENT_PACKAGES_20261223.md)
+records contents, SHA-256 hashes, exclusions and deployment prerequisites.
+Private configuration and uploads are deliberately omitted; these are deployment
+packages, not backups. They are ignored by Git and do not imply live deployment.
+
 ## Runtime graph
 
 ```mermaid

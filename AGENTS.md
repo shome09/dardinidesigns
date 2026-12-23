@@ -120,6 +120,26 @@
   report. Updating directories under `sbx/` and `prod/` is local preparation;
   uploading to live hosts or applying database migrations is a separate action.
 
+## Refresh deployment ZIPs before completion
+
+- After every task, sync affected local app changes into existing sandbox and
+  production copies, then rebuild and replace the affected app ZIPs in those
+  folders. This packaging is authorised by default. For root-only change tasks
+  with no affected app package, refresh all four existing Admin/Sales ZIPs.
+- Use `python3 package_environments.py --app admin` and/or `--app sales` after
+  checks and independent app logs are complete. Existing targets are
+  `sbx/admin.zip`, `prod/admin.zip`, `sbx/sales.zip` and `prod/sales.zip`.
+  Only package actual existing counterparts; report missing ones.
+- Preserve the `admin/` or `sales/` ZIP root. Exclude credentials/configuration
+  secrets, uploaded data, logs, caches, dumps, nested archives and macOS metadata.
+  Include bundled runtime dependencies and shipped assets. Keep target-private
+  configuration and uploads on the host; these are deployment ZIPs, not backups.
+- Verify candidate contents/CRC/source hashes before replacing previous ZIPs.
+  Run `--verify-only` afterwards, record file counts and SHA-256 hashes, and link
+  the refreshed packages in the completion report. Keep ZIPs out of Git.
+- If an affected shared plugin has no environment counterpart, explain its
+  separate deployment requirement. Packaging does not authorise live deployment.
+
 ## Completion reports
 
 - When completing a task, include the outcome, verification results and any
@@ -142,6 +162,19 @@
   deployment steps does not itself authorise a live deployment.
 
 ## Workspace documentation history
+
+### 2026-12-23: Require refreshed environment ZIPs after tasks
+
+- Added persistent affected-app packaging rules and `package_environments.py`;
+  allowlisted the script in `.gitignore` and linked it from `REPOSITORY_MAP.md`.
+  Refreshed all four existing Admin/Sales environment ZIPs with independent logs.
+- Packages exclude private settings/data and preserve target configuration/uploads.
+  Validation covers fixture failure/unchanged-old-package, candidate CRC, exact
+  source membership/content and post-replacement hashes. Full inventory and
+  deployment prerequisites: `ENVIRONMENT_PACKAGES_20261223.md`.
+- Deployment: none. ZIPs are local prepared artifacts, ignored by Git. No runtime
+  code or credentials changed. `./bin/brew lgtm` is unavailable in this workspace.
+
 
 ### 2026-12-23: Fix browser reporter session-close coverage
 
