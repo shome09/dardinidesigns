@@ -13,7 +13,7 @@ $server = null;
 $connection = null;
 $store = 'https://invoice-http-test.invalid/' . bin2hex(random_bytes(6));
 try {
-    foreach (['sale-invoice.php', 'sale-invoice-terms.php', 'sale-dashboard-helpers.php', 'includes/sale-invoice.php', 'templates/sale-invoice.php'] as $file) {
+    foreach (['sale-invoice.php', 'sale-invoice-terms.php', 'sale-dashboard-helpers.php', 'includes/sale-invoice.php', 'includes/invoice-order.php', 'templates/sale-invoice.php'] as $file) {
         if (!is_dir(dirname($temporary . '/' . $file))) mkdir(dirname($temporary . '/' . $file), 0700, true);
         copy($file === 'sale-invoice.php' && getenv('DARDINI_INVOICE_PAGE') ? getenv('DARDINI_INVOICE_PAGE') : $adminRoot . '/' . $file, $temporary . '/' . $file);
     }
@@ -46,11 +46,30 @@ $conn->set_charset('utf8mb4');
 class WCAdminApiException extends RuntimeException {}
 function get_order($id) {
     if ($id !== 123) throw new WCAdminApiException('Missing order', 404);
-    $order = require __DIR__ . '/order.php';
+    $order = is_file(__DIR__ . '/written-order.json') ? json_decode(file_get_contents(__DIR__ . '/written-order.json'), true) : require __DIR__ . '/order.php';
     if (isset($_GET['latest'])) $order['total'] = '999.99';
     return $order;
 }
 function update_order($id, $data) { throw new LogicException('Invoices must not write to WooCommerce.'); }
+function wc_admin_api_request($endpoint, $method='GET', $payload=[]) {
+    if ($method === 'GET') {
+        $order=get_order(123); $items=[];
+        foreach ($order['line_items'] as $line) $items[]=['type'=>'line_item']+$line;
+        return ['version'=>'fixture-v1','snapshot'=>['id'=>123,'status'=>'processing','refunded'=>'0','currency'=>'USD','discount'=>$order['discount_total'],'shipping'=>$order['shipping_total'],'tax'=>$order['total_tax'],'total'=>$order['total'],'items'=>$items]];
+    }
+    $path=__DIR__.'/overwrite-result.json';
+    if (is_file($path)) return json_decode(file_get_contents($path),true);
+    $order=get_order(123);$amounts=$payload['amounts'];
+    foreach ($order['line_items'] as &$line) $line['subtotal']=$amounts['items'][$line['id']];unset($line);
+    foreach (['discount'=>'discount_total','shipping'=>'shipping_total','tax'=>'total_tax','total'=>'total'] as $key=>$field) $order[$field]=$amounts[$key];
+    $order['fee_lines']=[['name'=>'Invoice fees','total'=>$amounts['fees']]];$order['refunds']=[];
+    file_put_contents(__DIR__.'/written-order.json',json_encode($order));
+    $result=['id'=>123,'after'=>['total'=>$amounts['total']]];
+    file_put_contents($path,json_encode($result));
+    if (isset($_GET['timeout'])) throw new WCAdminApiException('Simulated uncertain response',503);
+    return $result;
+}
+
 PHP);
     file_put_contents($temporary . '/wc_admin_config.php', '<?php require_once __DIR__ . "/wc_admin_api.php";');
     $socket = stream_socket_server('tcp://127.0.0.1:0', $errorNumber, $errorMessage);
@@ -150,6 +169,21 @@ PHP);
     for ($index = 0; $index < 75; $index++) $order['line_items'][] = ['name' => 'Slab ' . $index . ' — ' . str_repeat('Natural quartzite with long descriptive name ', 5), 'quantity' => 1, 'subtotal' => '12.34'];
     $order['total'] = '1050.83';
     file_put_contents($artifacts . '/multi-page.pdf', sale_invoice_pdf(sale_invoice_html($order, $fields)));
+    $overwrite=$amountPost;$overwrite['action']='prepare_order';
+    $overwrite['invoice']['amounts']['quantities']=['101'=>'2','102'=>'1'];
+    $overwrite['invoice']['amounts']['tax']='38.03';$overwrite['invoice']['amounts']['total']='150.33';
+    $prepared=$request('id=123',$overwrite);
+    if ($prepared['status']!==200 || !preg_match('/name="confirmation_token" value="([^"]+)"/', $prepared['body'],$confirmation)) throw new RuntimeException('Order overwrite confirmation was not prepared.');
+    if (is_file($temporary.'/written-order.json')) throw new RuntimeException('Preparing confirmation wrote to the order.');
+    $confirm=['action'=>'confirm_order','csrf_token'=>$post['csrf_token'],'confirmation_token'=>'bad'];
+    if ($request('id=123',$confirm)['status']!==400) throw new RuntimeException('Bad confirmation accepted.');
+    $confirm['confirmation_token']=$confirmation[1];
+    $uncertain=$request('id=123&timeout=1',$confirm);
+    if ($uncertain['status']!==503 || !str_contains($uncertain['body'],'Retry the same confirmation')) throw new RuntimeException('Uncertain overwrite did not retain retry state.');
+    $confirmed=$request('id=123',$confirm);
+    if ($confirmed['status']!==200 || !str_contains($confirmed['body'],'financial breakdown overwritten') || !str_contains($confirmed['body'],'value="150.33"')) throw new RuntimeException('Confirmed overwrite/retry failed.');
+    if ($request('id=123',$confirm)['status']!==400) throw new RuntimeException('Consumed confirmation accepted.');
+    echo "Invoice overwrite confirmation, uncertain response and retry tests passed.\n";
     echo "Invoice HTTP preview, draft, CSRF and PDF download tests passed.\nArtifacts: $artifacts\n";
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }

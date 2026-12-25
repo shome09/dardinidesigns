@@ -57,18 +57,18 @@ The migration has already been applied to the local Admin database.
   takes precedence; the editor and save timestamp appear beside the form.
 - **Download PDF** uses the submitted invoice text and balanced amounts, renders
   the document, saves the draft and downloads `invoice-<order_id>.pdf`.
-- Product descriptions, quantities, currency, order total and refunds are
-  read-only. Product totals, discount, fees, shipping and tax are invoice-only
-  edits; their breakdown must match the fixed order total before Save or PDF.
-  No WooCommerce order is modified. PDFs are generated in memory and are not retained on the
-  server. If PDF rendering fails, the previously saved draft is preserved.
+- Product descriptions, quantities, currency and refunds are read-only. Product
+  totals, discount, fees, shipping, tax and invoice total are editable; the
+  breakdown must match the edited invoice total before Save or PDF. Normal actions
+  are invoice-only. A separate confirmation can overwrite order financials. PDFs
+  are generated in memory and are not retained on the server. If PDF rendering fails, the previously saved draft is preserved.
 
 The invoice number defaults to the public WooCommerce order number, with the
 order date as the initial invoice date. Numbers can be edited but are not
 automatically sequenced or checked for uniqueness across different orders.
 
 Amounts use the order currency. Item totals are before discounts; the summary
-shows subtotal, discounts, fees, shipping, tax and WooCommerce's order total.
+shows subtotal, discounts, fees, shipping, tax and the edited invoice total.
 Refunds appear separately and do not replace the original order total. This
 document does not calculate a new payment balance.
 
@@ -81,7 +81,7 @@ and pickup terms come from the reference and can be edited in each draft.
 ## Invoice amounts and customer T&C templates
 
 Subtotal recalculates from edited product totals. The editor shows any difference
-from the current WooCommerce order total and blocks saving/PDF export until it
+from the edited invoice total and blocks saving/PDF export until it
 balances. Preview can show work in progress. Changed order currency, product IDs
 or quantities require a reset/review; legacy drafts retain current order defaults.
 
@@ -123,3 +123,5 @@ message; an unavailable WooCommerce order produces a recoverable error.
 The bundled Dompdf release, download source and archive checksum are documented
 in `admin/lib/README.md`. Retain its licences and deploy the complete replacement
 directory when updating the library.
+
+Current optional order-write workflow and rollout: [2026-12-23 release](INVOICE_ORDER_TOTAL_DEPLOYMENT_20261223.md).

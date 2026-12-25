@@ -81,7 +81,8 @@ function sale_invoice_validate_amounts($input) {
             $amounts['quantities'][$id] = $quantity;
         }
     }
-    foreach (['discount', 'fees', 'shipping', 'tax'] as $key) {
+    foreach (['discount', 'fees', 'shipping', 'tax', 'total'] as $key) {
+        if ($key === 'total' && !array_key_exists('total', $input)) continue;
         $amount = $input[$key] ?? null;
         if (!is_string($amount) || !preg_match($key === 'fees' ? '/^-?\d{1,10}(?:\.\d{1,4})?$/D' : '/^\d{1,10}(?:\.\d{1,4})?$/D', $amount)) {
             throw new InvalidArgumentException('Enter valid invoice ' . $key . '.');
@@ -116,7 +117,7 @@ function sale_invoice_money($minor, $currency, $precision) {
     return $currency . ' ' . ($minor < 0 ? '-' : '') . $whole . ($precision ? '.' . substr($digits, -$precision) : '');
 }
 
-/** Overlay invoice-only amounts on current order lines; the order total stays authoritative. */
+/** Overlay invoice-only amounts on current order lines; the total override stays independent of the order. */
 function sale_invoice_model($order, $fields = []) {
     $currency = strtoupper((string) ($order['currency'] ?? 'USD'));
     if (!preg_match('/^[A-Z]{3}$/D', $currency)) throw new UnexpectedValueException('Invalid order currency.');
@@ -149,6 +150,7 @@ function sale_invoice_model($order, $fields = []) {
     } else {
         foreach ($order['refunds'] ?? [] as $refund) $model['refunded'] += abs(sale_invoice_minor($refund['total'] ?? '0', $precision));
     }
+    $model['order_total'] = $model['total'];
     $model['issues'] = [];
     $amounts = sale_invoice_validate_amounts($fields['amounts'] ?? null);
     if ($amounts !== null) {
@@ -162,7 +164,7 @@ function sale_invoice_model($order, $fields = []) {
             $model['issues'][] = 'The order products, quantities or currency changed. Reset amounts from the order and review the invoice.';
         }
         if ($amounts['currency'] === $currency) {
-            foreach (array_merge(array_values($amounts['items']), array_map(static fn($key) => $amounts[$key], ['discount', 'fees', 'shipping', 'tax'])) as $amount) {
+            foreach (array_merge(array_values($amounts['items']), array_map(static fn($key) => $amounts[$key], array_values(array_intersect(['discount', 'fees', 'shipping', 'tax', 'total'], array_keys($amounts))))) as $amount) {
                 if (strlen(explode('.', $amount)[1] ?? '') > $precision) throw new InvalidArgumentException('Invoice amounts must use the order currency precision.');
             }
             $model['subtotal'] = 0;
@@ -171,18 +173,20 @@ function sale_invoice_model($order, $fields = []) {
                 $model['subtotal'] += $item['subtotal'];
             }
             unset($item);
-            foreach (['discount', 'fees', 'shipping', 'tax'] as $key) $model[$key] = sale_invoice_minor($amounts[$key], $precision);
+            foreach (['discount', 'fees', 'shipping', 'tax', 'total'] as $key) {
+                if (array_key_exists($key, $amounts)) $model[$key] = sale_invoice_minor($amounts[$key], $precision);
+            }
         }
     }
     $model['difference'] = $model['subtotal'] - $model['discount'] + $model['fees'] + $model['shipping'] + $model['tax'] - $model['total'];
     return $model;
 }
 
-/** Save/export requires a breakdown matching the current WooCommerce total. */
+/** Save/export requires a breakdown matching the editable invoice total. */
 function sale_invoice_require_balanced($order, $fields) {
     $model = sale_invoice_model($order, $fields);
     if ($model['issues']) throw new InvalidArgumentException(implode(' ', $model['issues']));
-    if ($model['difference'] !== 0) throw new InvalidArgumentException('Invoice amounts must match the fixed order total. Difference: ' . sale_invoice_money($model['difference'], $model['currency'], $model['precision']) . '.');
+    if ($model['difference'] !== 0) throw new InvalidArgumentException('Invoice amounts must match the invoice total. Difference: ' . sale_invoice_money($model['difference'], $model['currency'], $model['precision']) . '.');
     return $model;
 }
 

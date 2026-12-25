@@ -5,7 +5,7 @@
 - Read `REPOSITORY_MAP.md` before working on Admin, Sales or DIMS.
 - Read `CHANGELOG.md` in every app directory involved in the task before editing.
   The seven tracked app directories are `admin/`, `sales/`, `dims/`,
-  `sbx/admin_sbx/`, `sbx/sales_sbx/`, `prod/admin/` and `prod/sales/`.
+  `sbx/admin/`, `sbx/sales/`, `prod/admin/` and `prod/sales/`.
 - Re-read the relevant source files and any more specific `AGENTS.md` files.
   Preserve user edits and comments. Logs provide context; current files establish
   actual behaviour. Do not assume environment copies match or are deployed.
@@ -97,8 +97,8 @@
   any local app task, propagate its added, modified, renamed and removed files
   to the matching sandbox and production directories in the same task. This
   synchronisation is authorised by default; do not ask for permission again.
-- Use `admin/` as the source for `sbx/admin_sbx/` and `prod/admin/`, and `sales/`
-  as the source for `sbx/sales_sbx/` and `prod/sales/`. For other apps, discover
+- Use `admin/` as the source for `sbx/admin/` and `prod/admin/`, and `sales/`
+  as the source for `sbx/sales/` and `prod/sales/`. For other apps, discover
   existing counterparts before syncing. If none exist, report that limitation;
   do not invent environment paths or create a new environment as part of a sync.
 - Read the destination instructions, logs and current files before changing them.
@@ -119,6 +119,26 @@
   List synced files, verification results and any blocked sync in the completion
   report. Updating directories under `sbx/` and `prod/` is local preparation;
   uploading to live hosts or applying database migrations is a separate action.
+
+## Refresh deployment ZIPs before completion
+
+- After every task, sync affected local app changes into existing sandbox and
+  production copies, then rebuild and replace the affected app ZIPs in those
+  folders. This packaging is authorised by default. For root-only change tasks
+  with no affected app package, refresh all four existing Admin/Sales ZIPs.
+- Use `python3 package_environments.py --app admin` and/or `--app sales` after
+  checks and independent app logs are complete. Existing targets are
+  `sbx/admin.zip`, `prod/admin.zip`, `sbx/sales.zip` and `prod/sales.zip`.
+  Only package actual existing counterparts; report missing ones.
+- Preserve the `admin/` or `sales/` ZIP root. Exclude credentials/configuration
+  secrets, uploaded data, logs, caches, dumps, nested archives and macOS metadata.
+  Include bundled runtime dependencies and shipped assets. Keep target-private
+  configuration and uploads on the host; these are deployment ZIPs, not backups.
+- Verify candidate contents/CRC/source hashes before replacing previous ZIPs.
+  Run `--verify-only` afterwards, record file counts and SHA-256 hashes, and link
+  the refreshed packages in the completion report. Keep ZIPs out of Git.
+- If an affected shared plugin has no environment counterpart, explain its
+  separate deployment requirement. Packaging does not authorise live deployment.
 
 ## Completion reports
 
@@ -142,6 +162,44 @@
   deployment steps does not itself authorise a live deployment.
 
 ## Workspace documentation history
+
+### 2026-12-23: Require refreshed environment ZIPs after tasks
+
+- Added persistent affected-app packaging rules and `package_environments.py`;
+  allowlisted the script in `.gitignore` and linked it from `REPOSITORY_MAP.md`.
+  Refreshed all four existing Admin/Sales environment ZIPs with independent logs.
+- Packages exclude private settings/data and preserve target configuration/uploads.
+  Validation covers fixture failure/unchanged-old-package, candidate CRC, exact
+  source membership/content and post-replacement hashes. Full inventory and
+  deployment prerequisites: `ENVIRONMENT_PACKAGES_20261223.md`.
+- Deployment: none. ZIPs are local prepared artifacts, ignored by Git. No runtime
+  code or credentials changed. `./bin/brew lgtm` is unavailable in this workspace.
+
+
+### 2026-12-23: Fix browser reporter session-close coverage
+
+- Auth now persists browser-reporting CSRF before session close; helper can emit
+  its script after release. Updated tests/docs and copied task files to existing
+  environments. Root `BROWSER_REPORTER_SESSION_FIX_20261223.md` records all files.
+- Updated active sandbox mappings to the observed `sbx/admin/` and `sbx/sales/`
+  directories; historical records retain their original path names.
+- Validation: closed-session red/green, reporter/handler/browser and endpoint
+  security regressions, syntax and copy parity. `./bin/brew lgtm` is unavailable.
+- Deployment: none. Helper-first then auth; no SQL/plugin/settings changes.
+
+
+### 2026-12-23: Editable invoice total and confirmed order financial overwrite
+
+- Updated invoice/setup, repository-map and Laravel parity documentation; added
+  `INVOICE_ORDER_TOTAL_DEPLOYMENT_20261223.md` with all changed paths and rollout.
+  Teams alerts use Pacific PST/PDT. App/plugin logs retain independent histories.
+- Validation: amount red/green, invoice/PDF/HTTP/browser, reporter and isolated
+  legacy/HPOS transactional/concurrency/FIFO checks; copied-file parity and syntax.
+  `./bin/brew lgtm` is unavailable because there is no `bin/brew` here.
+- Deployment: none. Task files copied to existing Admin environments; shared
+  plugin runtime must reach each store first. No new SQL or environment setting.
+  Laravel implementation remains unapproved; its guide only updates parity rules.
+
 
 ### 2026-12-21: Plan the unified Laravel migration
 

@@ -45,3 +45,14 @@ $fields['total'] = '0.01';
 if (sale_invoice_model($order, $fields)['total'] !== 12533) throw new RuntimeException('Submitted total replaced the order total.');
 try { sale_invoice_validate_fields(array_replace($fields,['terms_template'=>'unknown'])); throw new RuntimeException('Unknown template accepted.'); } catch (InvalidArgumentException $expected) {}
 echo "Invoice overrides, reconciliation, stale lines, precision, signed fees, terms snapshot and legacy tests passed.\n";
+
+$edited = $fields; $edited['amounts']['total'] = '150.33'; $edited['amounts']['tax'] = '42.03';
+sale_invoice_require_balanced($order, $edited);
+if (sale_invoice_model($order, $edited)['total'] !== 15033) throw new RuntimeException('Editable invoice total ignored.');
+$latest = $order; $latest['total'] = '999.99';
+sale_invoice_require_balanced($latest, $edited);
+foreach (['-1','1e3','1.001',[],null] as $value) {
+    $bad = $edited; $bad['amounts']['total'] = $value;
+    try { sale_invoice_require_balanced($order, $bad); throw new RuntimeException('Invalid invoice total accepted.'); } catch (InvalidArgumentException $expected) {}
+}
+echo "Editable invoice total and order independence passed.\n";

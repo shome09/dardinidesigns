@@ -199,6 +199,7 @@ function requireLogin($ajax = false)
     }
 
     if (isLoggedIn()) {
+        admin_error_browser_token();
         return;
     }
 

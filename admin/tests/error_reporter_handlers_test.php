@@ -4,10 +4,12 @@ $root = sys_get_temp_dir() . '/error-handlers-' . bin2hex(random_bytes(6));
 mkdir($root . '/includes', 0700, true);
 mkdir($root . '/public', 0700);
 $source = file_get_contents(dirname(__DIR__) . '/includes/error-reporter.php');
-file_put_contents($root . '/includes/error-reporter.php', substr($source, 0, strrpos($source, 'AdminErrorReporter::boot();')));
+file_put_contents($root . '/includes/error-reporter.php', str_replace('AdminErrorReporter::boot();', '', $source));
+copy(dirname(__DIR__) . '/auth.php', $root . '/auth.php');
+copy(dirname(__DIR__) . '/azure-auth.php', $root . '/azure-auth.php');
 file_put_contents($root . '/.env', "ADMIN_ENV=local\nLOCAL_TEAMS_ERROR_WEBHOOK_URL=https://workflow.invalid/hook\nLOCAL_TEAMS_ERROR_STATE_DIR=\"$root/state\"\n");
 try {
-    foreach (['warning', 'exception', 'parse', 'fatal', 'transport', 'previous', 'suppressed', 'script'] as $case) {
+    foreach (['warning', 'exception', 'parse', 'fatal', 'transport', 'previous', 'suppressed', 'script', 'script_closed', 'auth_closed', 'closed_without_token', 'anonymous_script'] as $case) {
         file_put_contents($root . '/page.php', <<<'SETUP'
 <?php
 require __DIR__ . '/includes/error-reporter.php';
@@ -28,6 +30,20 @@ switch ($argv[1]) {
     case 'transport': admin_report_exception(new RuntimeException('Caught fixture')); echo 'continued'; break;
     case 'previous': trigger_error('Previous handler fixture', E_USER_WARNING); break;
     case 'script': admin_error_reporter_script(); break;
+    case 'script_closed':
+        $_SESSION['admin_error_csrf'] = str_repeat('a',64);
+        session_write_close(); admin_error_reporter_script(); break;
+    case 'auth_closed':
+        $_SERVER['REMOTE_ADDR']='127.0.0.1';
+        $_SESSION['admin_auth_method']='azure_oidc';$_SESSION['admin_ip_address']='127.0.0.1';$_SESSION['admin_last_activity']=time();
+        require __DIR__ . '/auth.php'; requireLogin();
+        $token=$_SESSION['admin_error_csrf'] ?? null;
+        session_write_close(); ob_start(); admin_error_reporter_script(); $html=ob_get_clean();
+        session_start();
+        if (!is_string($token) || ($_SESSION['admin_error_csrf'] ?? null)!==$token) throw new RuntimeException('Browser token was not persisted before session close.');
+        session_write_close(); echo $html; break;
+    case 'closed_without_token': session_write_close(); admin_error_reporter_script(); break;
+    case 'anonymous_script': unset($_SESSION['admin_logged_in']); admin_error_reporter_script(); break;
     case 'suppressed': @trigger_error('Suppressed fixture', E_USER_WARNING); echo 'continued'; break;
 }
 SETUP);
@@ -39,7 +55,9 @@ SETUP);
         fclose($pipes[1]); fclose($pipes[2]); $status = proc_close($process);
         if ($case === 'suppressed') {
             if (is_file($root . '/sent.json')) throw new RuntimeException('Suppressed error reported.');
-        } elseif ($case === 'script') {
+        } elseif (in_array($case, ['closed_without_token','anonymous_script'], true)) {
+            if ($output!=='' || is_file($root . '/sent.json') || $status!==0) throw new RuntimeException('Invalid browser instrumentation emitted.');
+        } elseif (in_array($case, ['script','script_closed','auth_closed'], true)) {
             if (!str_contains($output, '/admin/js/error-reporter.js') || !preg_match('/data-csrf="[a-f0-9]{64}"/', $output)) throw new RuntimeException('Browser bootstrap omitted token/script.');
         } elseif (!is_file($root . '/sent.json')) throw new RuntimeException($case . ' was not reported: ' . $errors);
         if (in_array($case, ['warning', 'transport', 'suppressed'], true) && ($status !== 0 || $output !== 'continued')) throw new RuntimeException($case . ' broke the response: ' . $errors);
