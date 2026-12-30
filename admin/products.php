@@ -677,6 +677,7 @@ if ($parent_category && isset($parent_category['id'])) {
         </div>
 
         <!-- Admin Tools -->
+        <p><a href="print-labels.php" class="btn">Print Labels</a></p>
         <div class="admin-tools" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
             <!-- <a href="reorder-gallery.php" style="padding: 10px 15px; background: #9b59b6; color: white; text-decoration: none; border-radius: 5px; font-size: 0.9rem; transition: all 0.3s ease;" onmouseover="this.style.background='#8e44ad'" onmouseout="this.style.background='#9b59b6'">🎨 Reorder Gallery</a> -->
             <!-- <a href="add-specs.php" style="padding: 10px 15px; background: #17a2b8; color: white; text-decoration: none; border-radius: 5px; font-size: 0.9rem; transition: all 0.3s ease;" onmouseover="this.style.background='#138496'" onmouseout="this.style.background='#17a2b8'">📋 Add Specifications</a> -->

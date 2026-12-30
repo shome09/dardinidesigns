@@ -163,6 +163,15 @@
 
 ## Workspace documentation history
 
+### 2026-12-30: Add offline Admin product labels
+
+- Added locally rendered form/ZPL product labels and shared templates; updated
+  the repository map. Synced task code/dependencies/tests/docs to both Admin
+  counterparts and prepared refreshed ZIPs. No hosted deployment authorised.
+- Verification, changed-file inventory, SQL prerequisites and rollback are in
+  `LABELS_DEPLOYMENT_20261230.md`. `./bin/brew lgtm` is unavailable.
+
+
 ### 2026-12-30: Calculate invoice totals and confirm original-order changes
 
 - Invoice total derives from editable components; Save/PDF prompt on a changed

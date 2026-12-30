@@ -333,3 +333,10 @@ not runtime source. `admin/lib/` is bundled third-party PDF code.
 For the next task: locate the feature above, read its current source and tests,
 identify the intended environment, compare counterpart files and verify the
 smallest relevant change. Keep this map current if paths or dependencies change.
+
+## Product labels (2026-12-30)
+
+`admin/print-labels.php` provides form/ZPL product labels with local rendering in
+`admin/lib/labels` and store-scoped `dd_label_templates`. Requires PHP 8.3+, GD,
+MBString/Zlib and the new repeat-safe Admin template migration. See
+[labels deployment and inventory](LABELS_DEPLOYMENT_20261230.md).
