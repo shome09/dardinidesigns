@@ -29,17 +29,16 @@
             total += input.dataset.summaryAmount === 'discount' ? -value : value;
         }
         document.getElementById('invoiceSubtotal').textContent = valid ? money(subtotal) : 'Enter valid amounts';
-        valid = valid && minor(document.getElementById('invoice-total')) !== null;
-        const difference = total - (minor(document.getElementById('invoice-total')) ?? 0n);
+        valid = valid && total >= 0n && total < 10000000000n * scale;
+        document.getElementById('invoice-total').textContent = valid ? money(total) : 'Enter valid amounts';
         const stale = form.dataset.stale === '1';
-        const balanced = valid && difference === 0n && !stale;
+        const balanced = valid && !stale;
         const status = document.getElementById('invoiceBalance');
-        if (!stale) status.textContent = !valid ? 'Enter valid amounts before saving.' : difference !== 0n ? 'Adjust the breakdown to match the invoice total. Difference: ' + money(difference) : 'Amounts match the invoice total.';
+        if (!stale) status.textContent = !valid ? 'Enter valid amounts producing a non-negative total.' : 'Invoice total is calculated automatically. Save or download to choose whether to update the order.';
         status.classList.toggle('balance-warning', !balanced);
         form.querySelectorAll('[data-requires-balance]').forEach(button => {button.disabled = !balanced;});
     }
     inputs.forEach(input => input.addEventListener('input', update));
-    document.getElementById('invoice-total').addEventListener('input', update);
     const terms = document.getElementById('invoice-terms');
     const templates = JSON.parse(document.getElementById('invoiceTermsData').textContent);
     const radios = [...form.querySelectorAll('input[name="invoice[terms_template]"]')];

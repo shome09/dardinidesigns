@@ -81,8 +81,7 @@ function sale_invoice_validate_amounts($input) {
             $amounts['quantities'][$id] = $quantity;
         }
     }
-    foreach (['discount', 'fees', 'shipping', 'tax', 'total'] as $key) {
-        if ($key === 'total' && !array_key_exists('total', $input)) continue;
+    foreach (['discount', 'fees', 'shipping', 'tax'] as $key) {
         $amount = $input[$key] ?? null;
         if (!is_string($amount) || !preg_match($key === 'fees' ? '/^-?\d{1,10}(?:\.\d{1,4})?$/D' : '/^\d{1,10}(?:\.\d{1,4})?$/D', $amount)) {
             throw new InvalidArgumentException('Enter valid invoice ' . $key . '.');
@@ -117,7 +116,7 @@ function sale_invoice_money($minor, $currency, $precision) {
     return $currency . ' ' . ($minor < 0 ? '-' : '') . $whole . ($precision ? '.' . substr($digits, -$precision) : '');
 }
 
-/** Overlay invoice-only amounts on current order lines; the total override stays independent of the order. */
+/** Overlay invoice amounts and calculate the total independently of the order. */
 function sale_invoice_model($order, $fields = []) {
     $currency = strtoupper((string) ($order['currency'] ?? 'USD'));
     if (!preg_match('/^[A-Z]{3}$/D', $currency)) throw new UnexpectedValueException('Invalid order currency.');
@@ -164,7 +163,7 @@ function sale_invoice_model($order, $fields = []) {
             $model['issues'][] = 'The order products, quantities or currency changed. Reset amounts from the order and review the invoice.';
         }
         if ($amounts['currency'] === $currency) {
-            foreach (array_merge(array_values($amounts['items']), array_map(static fn($key) => $amounts[$key], array_values(array_intersect(['discount', 'fees', 'shipping', 'tax', 'total'], array_keys($amounts))))) as $amount) {
+            foreach (array_merge(array_values($amounts['items']), array_map(static fn($key) => $amounts[$key], array_values(array_intersect(['discount', 'fees', 'shipping', 'tax'], array_keys($amounts))))) as $amount) {
                 if (strlen(explode('.', $amount)[1] ?? '') > $precision) throw new InvalidArgumentException('Invoice amounts must use the order currency precision.');
             }
             $model['subtotal'] = 0;
@@ -173,20 +172,21 @@ function sale_invoice_model($order, $fields = []) {
                 $model['subtotal'] += $item['subtotal'];
             }
             unset($item);
-            foreach (['discount', 'fees', 'shipping', 'tax', 'total'] as $key) {
+            foreach (['discount', 'fees', 'shipping', 'tax'] as $key) {
                 if (array_key_exists($key, $amounts)) $model[$key] = sale_invoice_minor($amounts[$key], $precision);
             }
         }
     }
-    $model['difference'] = $model['subtotal'] - $model['discount'] + $model['fees'] + $model['shipping'] + $model['tax'] - $model['total'];
+    $model['total'] = $model['subtotal'] - $model['discount'] + $model['fees'] + $model['shipping'] + $model['tax'];
+    $model['difference'] = 0;
     return $model;
 }
 
-/** Save/export requires a breakdown matching the editable invoice total. */
+/** Validate calculated total and stale-order safeguards before save/export. */
 function sale_invoice_require_balanced($order, $fields) {
     $model = sale_invoice_model($order, $fields);
     if ($model['issues']) throw new InvalidArgumentException(implode(' ', $model['issues']));
-    if ($model['difference'] !== 0) throw new InvalidArgumentException('Invoice amounts must match the invoice total. Difference: ' . sale_invoice_money($model['difference'], $model['currency'], $model['precision']) . '.');
+    if ($model['total'] < 0 || $model['total'] >= 10000000000 * (10 ** $model['precision'])) throw new InvalidArgumentException('Enter amounts producing a non-negative invoice total within the supported limit: ' . sale_invoice_money($model['total'], $model['currency'], $model['precision']) . '.');
     return $model;
 }
 
@@ -370,7 +370,8 @@ function sale_invoice_save_draft($conn, $storeUrl, $orderId, $fields, $actor, $o
     if ($fields['amounts'] !== null && $order === null) throw new InvalidArgumentException('The current order is required to save invoice amounts.');
     if ($order !== null) {
         if ((int) ($order['id'] ?? 0) !== (int) $orderId) throw new InvalidArgumentException('The invoice order does not match.');
-        sale_invoice_require_balanced($order, $fields);
+        $calculated = sale_invoice_require_balanced($order, $fields);
+        if ($fields['amounts'] !== null) $fields['amounts']['total'] = sale_invoice_decimal($calculated['total'], $calculated['precision']);
     }
     $statement = $conn->prepare('INSERT INTO dd_sale_invoice_drafts (store_key, order_id, fields_json, updated_by) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE fields_json = VALUES(fields_json), updated_by = VALUES(updated_by), updated_at = CURRENT_TIMESTAMP');
     $statement->execute([hash('sha256', rtrim($storeUrl, '/')), $orderId,

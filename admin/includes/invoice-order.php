@@ -26,7 +26,9 @@ function invoice_order_api($orderId, $method = 'GET', $payload = []) {
     }
 }
 
-function invoice_order_prepare($orderId, $fields, $actor) {
+function invoice_order_prepare($orderId, $fields, $actor, $action = 'save', $fallback = null) {
+    $unavailable = '';
+    try {
     $current = invoice_order_api($orderId);
     if (!is_array($current['snapshot'] ?? null) || !is_string($current['version'] ?? null)) throw new InvoiceOrderException('The store did not return a valid order snapshot.');
     $snapshot = $current['snapshot'];
@@ -37,9 +39,13 @@ function invoice_order_prepare($orderId, $fields, $actor) {
     }
     if ($latestItems != ($fields['amounts']['quantities'] ?? [])) throw new InvalidArgumentException('Order products or quantities changed. Refresh and review the invoice.');
     if (in_array($snapshot['status'] ?? '', ['cancelled','refunded','trash'], true) || (float) ($snapshot['refunded'] ?? 0) !== 0.0) throw new InvalidArgumentException('Cancelled or refunded orders cannot be overwritten.');
-    $pending = ['token'=>bin2hex(random_bytes(32)), 'expires'=>time()+1800,
+    } catch (InvoiceOrderException|InvalidArgumentException $error) {
+        if ($fallback === null) throw $error;
+        $snapshot = $fallback; $current = ['version'=>null]; $unavailable = $error->getMessage();
+    }
+    $pending = ['action'=>$action, 'unavailable'=>$unavailable, 'token'=>bin2hex(random_bytes(32)), 'expires'=>time()+1800,
         'before'=>$snapshot, 'payload'=>['operation_id'=>'invoice-' . bin2hex(random_bytes(16)),
-            'version'=>$current['version'], 'actor'=>$actor, 'amounts'=>$fields['amounts']], 'fields'=>$fields];
+            'version'=>$current['version'], 'actor'=>$actor, 'invoice_number'=>$fields['invoice_number'], 'amounts'=>$fields['amounts']], 'fields'=>$fields];
     $old = invoice_order_pending($orderId);
     if ($old) throw new InvalidArgumentException('A previous confirmation is still pending. Complete or explicitly discard it before preparing another overwrite.');
     return invoice_order_pending($orderId, $pending);
@@ -49,6 +55,7 @@ function invoice_order_confirm($orderId, $token) {
     $pending = invoice_order_pending($orderId);
     if (!$pending || !is_string($token) || !hash_equals($pending['token'], $token)) throw new InvalidArgumentException('Invalid order overwrite confirmation.');
     if ($pending['expires'] < time()) throw new InvalidArgumentException('This confirmation expired. Verify the order before discarding it and preparing another.');
+    if (!empty($pending['unavailable'])) throw new InvalidArgumentException('Order overwrite is unavailable. Keep the original order to finish.');
     $result = invoice_order_api($orderId, 'POST', $pending['payload']);
     if ((int) ($result['id'] ?? 0) !== (int) $orderId || !isset($result['after']['total'])) throw new InvoiceOrderException('Order overwrite response could not be verified. Retry the same confirmation.');
     return $pending['fields'];

@@ -46,15 +46,22 @@ try {
 
     $pendingOverwrite = invoice_order_pending($orderId);
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['confirm_order', 'discard_order'], true)) {
+        $token = $_POST['confirmation_token'] ?? null;
+        if (!$pendingOverwrite || !is_string($token) || !hash_equals($pendingOverwrite['token'], $token)) throw new InvalidArgumentException('Invalid invoice decision.');
+        $fields = $pendingOverwrite['fields'];
+        sale_invoice_require_balanced($order, $fields);
+        $preview = sale_invoice_html($order, $fields);
+        $pdf = ($pendingOverwrite['action'] ?? 'save') === 'download' ? sale_invoice_pdf($preview) : null;
         if ($_POST['action'] === 'confirm_order') {
-            $fields = invoice_order_confirm($orderId, $_POST['confirmation_token'] ?? null);
+            $fields = invoice_order_confirm($orderId, $token);
             $order = get_order($orderId);
-            sale_invoice_save_draft($conn, WC_STORE_URL, $orderId, $fields, $invoiceActor, $order);
-            invoice_order_pending($orderId, null, true);
             $notice = 'WooCommerce order financial breakdown overwritten. No payment or refund was performed.';
-        } else {
-            invoice_order_pending($orderId, null, true);
-            $notice = 'Confirmation discarded. Verify the WooCommerce order before starting another overwrite.';
+        } else $notice = 'Invoice saved; original order unchanged. No order note was added.';
+        sale_invoice_save_draft($conn, WC_STORE_URL, $orderId, $fields, $invoiceActor, $order);
+        invoice_order_pending($orderId, null, true);
+        if ($pdf !== null) {
+            header('Content-Type: application/pdf'); header('Content-Disposition: attachment; filename="invoice-' . $orderId . '.pdf"');
+            header('X-Content-Type-Options: nosniff'); echo $pdf; exit;
         }
         $pendingOverwrite = invoice_order_pending($orderId);
         $model = sale_invoice_model($order, $fields);
@@ -79,6 +86,7 @@ try {
         if ($action === 'reset_amounts' && is_array($input)) $input['amounts'] = null;
         $fields = sale_invoice_validate_fields($input);
         $model = sale_invoice_model($order, $fields);
+        if ($fields['amounts'] !== null) $fields['amounts']['total'] = sale_invoice_decimal($model['total'], $model['precision']);
 
         if ($action === 'reset_amounts') {
             $notice = 'Invoice amounts reset from the current order. Save the draft to keep this change.';
@@ -103,7 +111,14 @@ try {
                 sale_invoice_save_draft($conn, WC_STORE_URL, $orderId, $fields, $invoiceActor, $order);
                 $draft = sale_invoice_load_draft($conn, WC_STORE_URL, $orderId);
             }
-            if ($pdf !== null) {
+            $ask = in_array($action, ['save','download'], true) && $model['total'] !== $model['order_total'];
+            if ($ask) {
+                $fallback = ['status'=>$order['status'] ?? '', 'currency'=>$model['currency'], 'total'=>sale_invoice_decimal($model['order_total'],$model['precision']), 'items'=>[], 'discount'=>$order['discount_total'] ?? '0','shipping'=>$order['shipping_total'] ?? '0','tax'=>$order['total_tax'] ?? '0'];
+                foreach ($order['line_items'] ?? [] as $line) $fallback['items'][] = ['type'=>'line_item']+$line;
+                foreach ($order['fee_lines'] ?? [] as $line) $fallback['items'][] = ['type'=>'fee']+$line;
+                $pendingOverwrite = invoice_order_prepare($orderId,$fields,$invoiceActor,$action,$fallback);
+            }
+            if ($pdf !== null && !$ask) {
                 header('Content-Type: application/pdf');
                 header('Content-Disposition: attachment; filename="invoice-' . $orderId . '.pdf"');
                 header('X-Content-Type-Options: nosniff');
@@ -222,13 +237,13 @@ try {
 </head>
 <body>
 <main>
-    <header><div><h1>Invoice preview</h1><p>Edit invoice text and amounts. Product quantities stay fixed. The invoice total is editable.</p></div>
+    <header><div><h1>Invoice preview</h1><p>Edit invoice text and amounts. Product quantities stay fixed. The invoice total is calculated automatically.</p></div>
         <a class="button secondary" href="sale-dashboard.php">Back to sales dashboard</a></header>
     <?php if ($error !== ''): ?><div class="message error" role="alert"><?php echo sale_invoice_escape($error); ?></div><?php endif; ?>
     <?php if ($notice !== ''): ?><div class="message notice" role="status"><?php echo sale_invoice_escape($notice); ?></div><?php endif; ?>
     <?php if (!empty($pendingOverwrite)): ?>
     <section class="panel" aria-labelledby="overwrite-heading">
-        <h2 id="overwrite-heading">Confirm overwrite of WooCommerce order #<?php echo (int) $orderId; ?></h2>
+        <h2 id="overwrite-heading">Apply calculated invoice total to WooCommerce order #<?php echo (int) $orderId; ?></h2>
         <p>Status: <?php echo sale_invoice_escape($pendingOverwrite['before']['status']); ?>. This replaces the full financial breakdown, including coupon discounts. Products and quantities stay unchanged. No money will be collected or refunded.</p>
         <?php $newModel = sale_invoice_model($order, $pendingOverwrite['fields']); ?>
         <div class="overwrite-summary"><table><thead><tr><th>Amount</th><th>Existing order</th><th>Invoice to apply</th></tr></thead><tbody>
@@ -245,11 +260,12 @@ try {
             <tr><th><?php echo $label; ?></th><td><?php echo sale_invoice_escape(sale_invoice_money(sale_invoice_minor((string) $oldValue, $model['precision']), $model['currency'], $model['precision'])); ?></td><td><?php echo sale_invoice_escape(sale_invoice_money($newModel[$key], $model['currency'], $model['precision'])); ?></td></tr>
         <?php endforeach; ?>
         </tbody></table></div>
+        <?php if (!empty($pendingOverwrite['unavailable'])): ?><p role="status"><?php echo sale_invoice_escape($pendingOverwrite['unavailable']); ?></p><?php endif; ?>
         <form method="post" action="sale-invoice.php?id=<?php echo (int) $orderId; ?>">
             <input type="hidden" name="csrf_token" value="<?php echo sale_invoice_escape($csrf); ?>">
             <input type="hidden" name="confirmation_token" value="<?php echo sale_invoice_escape($pendingOverwrite['token']); ?>">
-            <button class="button" name="action" value="confirm_order">Confirm overwrite order</button>
-            <button class="button secondary" name="action" value="discard_order">Discard confirmation</button>
+            <button class="button" name="action" value="confirm_order" <?php echo !empty($pendingOverwrite['unavailable']) ? 'disabled' : ''; ?>>Confirm overwrite order</button>
+            <button class="button secondary" name="action" value="discard_order">Keep original order and continue</button>
         </form>
         <p>If a request timed out, retry this same confirmation. Before discarding an uncertain attempt, check WooCommerce for the operation result.</p>
     </section>
@@ -262,7 +278,7 @@ try {
             <form id="invoiceForm" data-precision="<?php echo $model['precision']; ?>" data-total="<?php echo $model['total']; ?>" data-currency="<?php echo sale_invoice_escape($model['currency']); ?>" data-stale="<?php echo $model['issues'] ? '1' : '0'; ?>" method="POST" enctype="multipart/form-data" action="sale-invoice.php?id=<?php echo (int) $orderId; ?>">
                 <input type="hidden" name="csrf_token" value="<?php echo sale_invoice_escape($csrf); ?>">
                 <fieldset><legend>Invoice amounts</legend>
-                    <p>Save and PDF affect this invoice only. Use the separate confirmed action to overwrite the order.</p>
+                    <p>The total is calculated from these amounts. Save/PDF ask whether to apply a changed total to the order.</p>
                     <input type="hidden" name="invoice[amounts][currency]" value="<?php echo sale_invoice_escape(is_string($fields['amounts']['currency'] ?? null) ? $fields['amounts']['currency'] : $model['currency']); ?>">
                     <?php foreach ($model['items'] as $item): ?>
                         <?php $quantity = $fields['amounts']['quantities'][$item['id']] ?? (string) $item['quantity']; ?>
@@ -277,8 +293,7 @@ try {
                         <?php $amount = $fields['amounts'][$key] ?? sale_invoice_decimal($model[$key], $model['precision']); ?>
                         <label for="invoice-amount-<?php echo $key; ?>"><?php echo $label; ?><input type="text" inputmode="decimal" id="invoice-amount-<?php echo $key; ?>" name="invoice[amounts][<?php echo $key; ?>]" data-summary-amount="<?php echo $key; ?>" required value="<?php echo sale_invoice_escape(is_string($amount) ? $amount : ''); ?>"></label>
                     <?php endforeach; ?>
-                    <?php $invoiceTotal = $fields['amounts']['total'] ?? sale_invoice_decimal($model['total'], $model['precision']); ?>
-                    <label for="invoice-total">Invoice total<input type="text" inputmode="decimal" id="invoice-total" name="invoice[amounts][total]" required value="<?php echo sale_invoice_escape(is_string($invoiceTotal) ? $invoiceTotal : ''); ?>"></label>
+                    <p class="invoice-summary"><strong>Invoice total (calculated)</strong><output id="invoice-total"><?php echo sale_invoice_escape(sale_invoice_money($model['total'],$model['currency'],$model['precision'])); ?></output></p>
                     <p class="invoice-summary"><strong>WooCommerce order total</strong><strong><?php echo sale_invoice_escape(sale_invoice_money($model['order_total'], $model['currency'], $model['precision'])); ?></strong></p>
                     <p id="invoiceBalance" role="status" class="balance-warning"><?php echo sale_invoice_escape($model['issues'] ? implode(' ', $model['issues']) : ($model['difference'] ? 'Adjust the breakdown to match the invoice total. Difference: ' . sale_invoice_money($model['difference'], $model['currency'], $model['precision']) : 'Amounts match the invoice total.')); ?></p>
                     <button class="button secondary" type="submit" name="action" value="reset_amounts" formnovalidate>Reset amounts from order</button>

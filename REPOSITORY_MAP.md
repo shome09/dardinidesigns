@@ -204,6 +204,12 @@ pending item or preserved Sales form rather than creating a replacement.
 Tracked-product sales stop when the batch service is unavailable. Combined
 batch stock is read-only in Admin's Edit Product page.
 
+## Calculated invoice totals (2026-12-30)
+
+The invoice total is now calculated/read-only. Save/PDF ask about applying a
+changed total to the order; only confirmed overwrite adds a private note.
+See [current files/packages and rollout](INVOICE_CALCULATED_TOTAL_20261230.md).
+
 ## Invoice totals and Pacific alerts prepared on 2026-12-23
 
 Invoice total is editable and persisted independently. A separate confirmed action

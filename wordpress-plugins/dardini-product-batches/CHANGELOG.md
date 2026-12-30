@@ -2,6 +2,15 @@
 
 This log begins on 2026-12-15; existing manual-sale/FIFO code predates this entry.
 
+## 2026-12-30: Include invoice identity in confirmed overwrite notes (1.2.1)
+
+- Optional validated `invoice_number` labels the existing private old/new total
+  note. Notes remain transactional and replay-safe, with no customer notification.
+- Existing callers remain compatible; no schema or stock/payment changes.
+  Isolated legacy/HPOS note-content and retry-count regressions passed.
+- Deployment: none; shared plugin has no environment counterpart. Deploy 1.2.1
+  before matching Admin runtime. `./bin/brew lgtm` is unavailable.
+
 ## 2026-12-23: Apply confirmed invoice financial breakdowns (1.2.0)
 
 - Added `includes/invoice-financials.php` and registered a permission-checked

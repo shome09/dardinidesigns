@@ -101,6 +101,8 @@ final class Dardini_Invoice_Financials {
             $payload = $request->get_json_params();
             if (!is_array($payload) || !is_array($payload['amounts'] ?? null) || !is_string($payload['version'] ?? null)
                 || !is_string($payload['actor'] ?? null) || strlen($payload['actor']) > 255) throw new InvalidArgumentException('Invalid invoice overwrite.');
+            $invoiceNumber = $payload['invoice_number'] ?? '';
+            if (!is_string($invoiceNumber) || mb_strlen($invoiceNumber)>100 || preg_match('/[\x00-\x1F\x7F]/', $invoiceNumber)) throw new InvalidArgumentException('Invalid invoice number.');
             $key = dardini_batch_operation($payload['operation_id'] ?? null);
             $operation = ['order_id'=>$id, 'request'=>$payload];
             foreach ([$wpdb->posts, $wpdb->postmeta, $wpdb->comments, $wpdb->commentmeta, $wpdb->prefix . 'woocommerce_order_items', $wpdb->prefix . 'woocommerce_order_itemmeta', Dardini_Batch_Store::table('operations')] as $table) {
@@ -145,7 +147,7 @@ final class Dardini_Invoice_Financials {
             $order = self::fresh($id);
             $after = self::snapshot($order);
             self::verify($before, $after, $payload['amounts']);
-            $note = $order->add_order_note('Invoice financial overwrite by ' . sanitize_text_field($payload['actor']) . ': ' . $before['currency'] . ' ' . $before['total'] . ' → ' . $after['total'] . '. Operation ' . $key . '. No payment or refund was performed.');
+            $note = $order->add_order_note('Invoice ' . sanitize_text_field($invoiceNumber !== '' ? $invoiceNumber : $order->get_order_number()) . ' financial overwrite by ' . sanitize_text_field($payload['actor']) . ': ' . $before['currency'] . ' ' . $before['total'] . ' → ' . $after['total'] . '. Operation ' . $key . '. No payment or refund was performed.');
             if (!$note || $wpdb->last_error) throw new RuntimeException('Order audit note failed.');
             $result = ['id'=>$id,'before'=>$before,'after'=>$after];
             Dardini_Batch_Store::remember($key, 'invoice', $operation, $result);
