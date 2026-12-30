@@ -11,7 +11,8 @@ Bundled/pinned renderer 0.2.0, barcode 2.18.1 and colour 3.3.1 with fonts/licenc
 The renderer has limited glyph/ZPL support: see admin/LABELS.md and editor help.
 
 Checks passed: offline PNG/PDF, UTF-8 hex escaping and accented text, injection
-protection, dimensions/rotation/copies and resource bounds; PDF text extraction
+protection, dimensions/rotation/copies and resource bounds (including parsed QR orientation and
+box dimension checks at all four rotations); PDF text extraction
 and physical 4×2 page size (printer-dot rounding within 0.2 pt); independent ZXing
 Code 128 and QR decoding; all nine render/temporary-table, real localhost auth/CSRF
 HTTP and synthetic browser suites across local/sandbox/production. Browser widths:
@@ -65,8 +66,8 @@ with separate authorisation after backing up designs and checking later usage.
 
 | Package | Files | Bytes | SHA-256 |
 | --- | ---: | ---: | --- |
-| `sbx/admin.zip` | 687 | 5608965 | `f94de41b52a36460bb55ba07ad0ed71cb4981d1efd0f213321cdfe0b5652d86d` |
-| `prod/admin.zip` | 681 | 5539759 | `8051e4ba6de2e4ab516fa09e9c646ecc05a45a32771fe3b025edb05493a54878` |
+| `sbx/admin.zip` | 687 | 5608987 | `76fcb56001d619d6f286d5742b171794dec8e8c5af917dce7419817997d63251` |
+| `prod/admin.zip` | 681 | 5539781 | `0957033273936f62d56d769935297f04526627394276697c4639337204e7b029` |
 
 ## Complete task file inventory
 
@@ -333,7 +334,7 @@ Environment copies and packages are ignored by Git.
 | `admin/tests/labels_browser_test.cjs` | Added rendering/persistence, HTTP or responsive browser regression checks |
 | `admin/tests/labels_http_test.py` | Added rendering/persistence, HTTP or responsive browser regression checks |
 | `admin/tests/labels_test.php` | Added rendering/persistence, HTTP or responsive browser regression checks |
-| `prod/admin.zip` | Replaced verified Admin deployment package |
+| `prod/admin.zip` | 681 | 5539781 | `0957033273936f62d56d769935297f04526627394276697c4639337204e7b029` |
 | `prod/admin/CHANGELOG.md` | Updated documentation, deployment inventory or independent task history |
 | `prod/admin/LABELS.md` | Updated documentation, deployment inventory or independent task history |
 | `prod/admin/api/labels.php` | Added authenticated lookup/render/template interfaces and CSRF checks |
@@ -589,7 +590,7 @@ Environment copies and packages are ignored by Git.
 | `prod/admin/tests/labels_browser_test.cjs` | Added rendering/persistence, HTTP or responsive browser regression checks |
 | `prod/admin/tests/labels_http_test.py` | Added rendering/persistence, HTTP or responsive browser regression checks |
 | `prod/admin/tests/labels_test.php` | Added rendering/persistence, HTTP or responsive browser regression checks |
-| `sbx/admin.zip` | Replaced verified Admin deployment package |
+| `sbx/admin.zip` | 687 | 5608987 | `76fcb56001d619d6f286d5742b171794dec8e8c5af917dce7419817997d63251` |
 | `sbx/admin/CHANGELOG.md` | Updated documentation, deployment inventory or independent task history |
 | `sbx/admin/LABELS.md` | Updated documentation, deployment inventory or independent task history |
 | `sbx/admin/api/labels.php` | Added authenticated lookup/render/template interfaces and CSRF checks |

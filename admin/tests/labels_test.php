@@ -20,6 +20,13 @@ foreach([['width'=>0],['dpmm'=>4],['width'=>200,'height'=>200,'dpmm'=>24],['elem
 foreach(['^XA^FO999999,1^FDx^FS^XZ','^XA~DGdata^XZ','^XA^ZZanything^XZ','^XA^PQ99999^XZ','^XA^CI27^XZ','^XA^XZ^XA^XZ','^XA^A@N,1^FDx^FS^XZ','^XA^FDx^!^XZ'] as $z) rejects(fn()=>label_validate_zpl($z));
 rejects(fn()=>label_text('Emoji 😀'));rejects(fn()=>label_render(['design'=>$d,'values'=>$v],'pdf',101));
 foreach([0,90,180,270] as $r){$rot=$d;$rot['elements'][0]['rotation']=$r;check(strlen(label_render(['design'=>$rot,'values'=>$v],'png')['bytes'])>500,'Rotation');}
+foreach([0=>'N',90=>'R',180=>'I',270=>'B'] as $degrees=>$orientation){
+ $rot=label_design($d);foreach($rot['elements'] as &$e)$e['rotation']=$degrees;unset($e);
+ $model=\Stilling\ZplRenderer\ZplRenderer::parse(label_zpl($rot,$v));
+ check($model[0]->elements[2]->orientation->value===$orientation,'QR rotation was ignored');
+ $expected=in_array($degrees,[90,270],true)?45*8:95*8;
+ check($model[0]->elements[3]->width===$expected,'Box rotation was ignored');
+}
 echo "Offline PNG/PDF, copies, reusable placeholders, injection escaping, rotations and limits passed.\n";
 if(in_array('--database',$argv,true)){
  $settings=parse_ini_file(dirname(__DIR__).'/.env',false,INI_SCANNER_RAW);

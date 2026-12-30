@@ -51,7 +51,7 @@ function label_zpl(array $d, array $values): string {
         $x=(int)round($e['x']*$p); $y=(int)round($e['y']*$p); $w=(int)round($e['width']*$p); $h=(int)round($e['height']*$p); $s=(int)round($e['size']*$p);
         $r=[0=>'N',90=>'R',180=>'I',270=>'B'][$e['rotation']];
         $v=label_substitute($e['value'],$values);
-        if ($e['type']==='box') { $z.="^FO$x,$y^GB$w,$h,2^FS\n"; continue; }
+        if ($e['type']==='box') { if(in_array($e['rotation'],[90,270],true)) [$w,$h]=[$h,$w]; $z.="^FO$x,$y^GB$w,$h,2^FS\n"; continue; }
         if ($v==='' && in_array($e['type'],['code128','qr'],true)) throw new InvalidArgumentException('Enter a barcode/QR value or remove that element.');
         if ($v==='') continue;
         $z.="^FO$x,$y";
@@ -60,7 +60,7 @@ function label_zpl(array $d, array $values): string {
             if (str_contains($v,'>') || !preg_match('/^[\x20-\x7E]+$/D',$v)) throw new InvalidArgumentException('Code 128 needs printable ASCII without > invocation characters.');
             $z.="^BY2^BC$r,$h,Y,N,N";
         }
-        if ($e['type']==='qr') $z.="^FW$r^BQN,2," . max(1,min(10,(int)round($e['size'])));
+        if ($e['type']==='qr') $z.="^BQ$r,2," . max(1,min(10,(int)round($e['size'])));
         $z.='^FH_^FD'.($e['type']==='qr'?'LA,':'').label_hex($v)."^FS\n";
     }
     return $z.'^XZ';
