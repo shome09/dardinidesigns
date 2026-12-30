@@ -5,6 +5,18 @@ See the [workspace map](../REPOSITORY_MAP.md) and
 [logging instructions](../AGENTS.md). Newest entries first; dates use
 Asia/Kolkata. This log starts on 2026-12-15 and does not reconstruct earlier work.
 
+## 2026-12-30: Add offline product label builder
+
+- Added Print Labels navigation, label-only product fields, form/ZPL design,
+  local PNG/PDF renderer/fonts, copies and browser printing. No product writes.
+- Added store-scoped shared templates with optimistic revision checks and
+  repeat-safe migration; preserved environment settings and independent history.
+- Added render, temporary-table, localhost auth/CSRF and synthetic browser tests.
+  Full inventory, outcomes, package hashes and rollout: root
+  `LABELS_DEPLOYMENT_20261230.md`. `./bin/brew lgtm` is unavailable.
+- Deployment: local template-table migration applied and rerun; no hosted upload
+  or sandbox/production SQL. Physical printer checks remain deployment work.
+
 ## 2026-12-30: Calculate invoice totals and ask on Save/PDF
 
 - Total is now read-only and computed from the editable breakdown on client and

@@ -1,0 +1,5 @@
+{
+    "require": {
+        "stilling/zpl-renderer": "^0.2.0"
+    }
+}
