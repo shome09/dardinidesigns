@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dardini Product Batches
  * Description: Independent internal batch prices and stock under one WooCommerce product.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  * WC requires at least: 9.1

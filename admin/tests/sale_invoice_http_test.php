@@ -53,19 +53,20 @@ function get_order($id) {
 function update_order($id, $data) { throw new LogicException('Invoices must not write to WooCommerce.'); }
 function wc_admin_api_request($endpoint, $method='GET', $payload=[]) {
     if ($method === 'GET') {
+        if (isset($_GET['missing_plugin'])) throw new WCAdminApiException('Missing endpoint',404);
         $order=get_order(123); $items=[];
         foreach ($order['line_items'] as $line) $items[]=['type'=>'line_item']+$line;
         return ['version'=>'fixture-v1','snapshot'=>['id'=>123,'status'=>'processing','refunded'=>'0','currency'=>'USD','discount'=>$order['discount_total'],'shipping'=>$order['shipping_total'],'tax'=>$order['total_tax'],'total'=>$order['total'],'items'=>$items]];
     }
     $path=__DIR__.'/overwrite-result.json';
-    if (is_file($path)) return json_decode(file_get_contents($path),true);
+    if (is_file($path)) { $cached=json_decode(file_get_contents($path),true); if ($cached['operation_id']===$payload['operation_id']) return $cached['result']; }
     $order=get_order(123);$amounts=$payload['amounts'];
     foreach ($order['line_items'] as &$line) $line['subtotal']=$amounts['items'][$line['id']];unset($line);
     foreach (['discount'=>'discount_total','shipping'=>'shipping_total','tax'=>'total_tax','total'=>'total'] as $key=>$field) $order[$field]=$amounts[$key];
     $order['fee_lines']=[['name'=>'Invoice fees','total'=>$amounts['fees']]];$order['refunds']=[];
     file_put_contents(__DIR__.'/written-order.json',json_encode($order));
     $result=['id'=>123,'after'=>['total'=>$amounts['total']]];
-    file_put_contents($path,json_encode($result));
+    file_put_contents($path,json_encode(['operation_id'=>$payload['operation_id'],'result'=>$result]));
     if (isset($_GET['timeout'])) throw new WCAdminApiException('Simulated uncertain response',503);
     return $result;
 }
@@ -128,7 +129,10 @@ PHP);
         if ($bad['status'] !== 400 || str_contains($bad['body'],'Warning:')) throw new RuntimeException('Malformed invoice input must fail safely.');
     }
     $unbalanced = $amountPost; $unbalanced['invoice']['amounts']['tax']='1.00';
-    if ($request('id=123',$unbalanced)['status'] !== 400 || !str_contains($request('id=123')['body'], 'value="13.03"')) throw new RuntimeException('Unbalanced save replaced valid amounts.');
+    $decision=$request('id=123',$unbalanced);
+    if ($decision['status']!==200 || !preg_match('/name="confirmation_token" value="([^"]+)"/',$decision['body'],$choice)) throw new RuntimeException('Changed save did not prompt.');
+    $kept=$request('id=123',['action'=>'discard_order','csrf_token'=>$match[1],'confirmation_token'=>$choice[1]]);
+    if ($kept['status']!==200 || !str_contains($kept['body'],'original order unchanged') || is_file($temporary.'/written-order.json')) throw new RuntimeException('Keep-original wrote the order.');
     $unbalanced['action']='preview';
     if ($request('id=123',$unbalanced)['status'] !== 200) throw new RuntimeException('Unbalanced preview must remain available.');
     $termsPage = $request('',null,true,null,'sale-invoice-terms.php');
@@ -142,7 +146,10 @@ PHP);
     $post['invoice']['notes'] = 'Downloaded invoice draft';
     $post['invoice']['total'] = '0.01';
     $post['action'] = 'download';
-    if ($request('id=123&latest=1', $post)['status'] !== 400) throw new RuntimeException('Changed order total must require reconciliation.');
+    $decision=$request('id=123&latest=1',$post);
+    if ($decision['status']!==200 || !preg_match('/name="confirmation_token" value="([^"]+)"/',$decision['body'],$choice)) throw new RuntimeException('Download did not prompt.');
+    $kept=$request('id=123&latest=1',['action'=>'discard_order','csrf_token'=>$match[1],'confirmation_token'=>$choice[1]]);
+    if (!str_starts_with($kept['body'],'%PDF-') || is_file($temporary.'/written-order.json')) throw new RuntimeException('Declined overwrite failed PDF or wrote order.');
     $post['invoice']['amounts'] = ['currency'=>'USD','items'=>['101'=>'100.10','102'=>'20.20'],'discount'=>'10.00','fees'=>'876.66','shipping'=>'5.00','tax'=>'8.03'];
     $download = $request('id=123&latest=1', $post);
     if ($download['status'] !== 200 || !str_starts_with($download['body'], '%PDF-')
@@ -181,8 +188,18 @@ PHP);
     $uncertain=$request('id=123&timeout=1',$confirm);
     if ($uncertain['status']!==503 || !str_contains($uncertain['body'],'Retry the same confirmation')) throw new RuntimeException('Uncertain overwrite did not retain retry state.');
     $confirmed=$request('id=123',$confirm);
-    if ($confirmed['status']!==200 || !str_contains($confirmed['body'],'financial breakdown overwritten') || !str_contains($confirmed['body'],'value="150.33"')) throw new RuntimeException('Confirmed overwrite/retry failed.');
+    if ($confirmed['status']!==200 || !str_contains($confirmed['body'],'financial breakdown overwritten') || !str_contains($confirmed['body'],'USD 150.33')) throw new RuntimeException('Confirmed overwrite/retry failed.');
     if ($request('id=123',$confirm)['status']!==400) throw new RuntimeException('Consumed confirmation accepted.');
+    $auto=$overwrite;$auto['action']='download';$auto['invoice']['amounts']['tax']='48.03';$auto['invoice']['amounts']['total']='tampered';
+    $prompt=$request('id=123',$auto);
+    if (!preg_match('/name="confirmation_token" value="([^"]+)"/',$prompt['body'],$choice)) throw new RuntimeException('Calculated download did not ask for overwrite.');
+    $autoConfirmed=$request('id=123',['action'=>'confirm_order','csrf_token'=>$match[1],'confirmation_token'=>$choice[1]]);
+    if (!str_starts_with($autoConfirmed['body'],'%PDF-') || json_decode(file_get_contents($temporary.'/written-order.json'),true)['total']!=='160.33') throw new RuntimeException('Confirmed download did not resume PDF/write calculated total.');
+    $auto['action']='save';$auto['invoice']['amounts']['tax']='58.03';
+    $prompt=$request('id=123&missing_plugin=1',$auto);
+    if (!str_contains($prompt['body'],'disabled') || !preg_match('/name="confirmation_token" value="([^"]+)"/',$prompt['body'],$choice)) throw new RuntimeException('Unavailable overwrite lost invoice-only option.');
+    $kept=$request('id=123&missing_plugin=1',['action'=>'discard_order','csrf_token'=>$match[1],'confirmation_token'=>$choice[1]]);
+    if ($kept['status']!==200 || json_decode(file_get_contents($temporary.'/written-order.json'),true)['total']!=='160.33') throw new RuntimeException('Invoice-only save failed without plugin.');
     echo "Invoice overwrite confirmation, uncertain response and retry tests passed.\n";
     echo "Invoice HTTP preview, draft, CSRF and PDF download tests passed.\nArtifacts: $artifacts\n";
 } finally {

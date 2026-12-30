@@ -27,7 +27,7 @@ expectInvoice($model['total'] === 12533 && $model['refunded'] === 1510, 'Order t
 expectInvoice(sale_invoice_money(12533, 'USD', 2) === 'USD 125.33', 'Currency code and decimal amount should be explicit.');
 expectInvoice(sale_invoice_minor('0.105', 2) === 11 && sale_invoice_minor('-0.105', 2) === -11, 'Money rounding should be decimal-safe.');
 expectInvoice(sale_invoice_model(array_replace($order, ['currency' => 'JPY', 'total' => '1234']))['precision'] === 0, 'JPY should have no decimal places.');
-expectInvoice(sale_invoice_model(array_replace($order, ['currency' => 'BHD', 'total' => '1.234']))['total'] === 1234, 'Three-decimal currencies should retain precision.');
+expectInvoice(sale_invoice_model(array_replace($order, ['currency' => 'BHD', 'line_items'=>[['subtotal'=>'1.234']], 'discount_total'=>'0', 'fee_lines'=>[], 'shipping_total'=>'0', 'total_tax'=>'0']))['total'] === 1234, 'Three-decimal currencies should retain precision.');
 $html = sale_invoice_html($order, array_replace($fields, ['notes' => '<img src="https://invalid.example">']));
 expectInvoice(str_contains($html, '&lt;script&gt;') && !str_contains($html, '<script>'), 'Order descriptions must be escaped.');
 expectInvoice(str_contains($html, '&lt;img src=') && !str_contains($html, 'src="https://invalid.example"'), 'Draft text must not become remote PDF resources.');

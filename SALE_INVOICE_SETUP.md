@@ -1,3 +1,9 @@
+Current behaviour (2026-12-30): the invoice total is read-only and calculated from
+its breakdown. Save/PDF ask whether to update the order when totals differ.
+Only confirmed overwrite writes a private note. See
+[the current rollout](INVOICE_CALCULATED_TOTAL_20261230.md); older editable-total
+wording below describes the prior release.
+
 # Sales invoice setup
 
 Each order in `admin/sale-dashboard.php` has a green **Print** button below

@@ -42,8 +42,9 @@ changes before submission, the server rejection displays the same message.
 
 ## Invoice amounts and customer terms
 
-Invoice product totals, discount, fees, shipping, tax and grand total can be edited
-without changing WooCommerce. The breakdown must balance to the edited invoice total
+Invoice product totals, discount, fees, shipping and tax can be edited; the grand
+total is calculated automatically
+without changing WooCommerce. The breakdown must balance to the calculated invoice total
 before saving or downloading. A separate confirmed action optionally copies the
 full financial breakdown to paid/unpaid orders, excluding cancelled/refunded ones.
 Builder, Fabricator and Homeowner terms templates can be maintained separately and customised per invoice. See
@@ -489,3 +490,7 @@ Potential improvements to consider:
 
 **Last Updated**: 2026
 **Version**: 1.0
+
+Save/PDF prompt when the calculated total differs from WooCommerce. Only a confirmed
+overwrite adds a private order note; choosing Keep original performs invoice-only
+completion. See [invoice editing](INVOICE_EDITING.md).

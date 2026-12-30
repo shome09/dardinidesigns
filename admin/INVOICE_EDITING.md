@@ -8,7 +8,7 @@ order. These controls never update WooCommerce products, prices, stock or orders
 
 Each product line has an editable invoice total. Descriptions and quantities
 remain from the current order. Edit Discount, Fees, Shipping and Tax separately;
-Subtotal is calculated from the product totals. **Invoice total is editable**;
+Subtotal is calculated from the product totals. **Invoice total is calculated automatically**;
 the current WooCommerce order total is shown separately. Refunded amounts remain read-only.
 
 The required balance is:
@@ -31,7 +31,7 @@ Preview and PDF use the same overridden financial model. The current order's
 amount always wins over a submitted total field.
 
 If the order's currency, line IDs or quantities change, use **Reset amounts from
-order**, review the new breakdown and save. A saved explicit invoice total remains independent if the order total changes.
+order**, review the new breakdown and save. The invoice total is recomputed from its breakdown, independently of the order.
 Older drafts without a total override continue using the current order total. Reset does not save until you choose Save draft.
 Older drafts without financial overrides start from the current order amounts.
 
@@ -97,7 +97,8 @@ connection. Browser tests use synthetic HTML/orders and no remote services.
 
 ## Optional WooCommerce order overwrite (2026-12-23)
 
-Normal Save, Preview and PDF actions remain invoice-only. To change the order,
+Preview remains invoice-only. Save/PDF ask whether to apply a different calculated
+total to WooCommerce; Keep original leaves order financials and notes unchanged. To change the order,
 choose **Overwrite WooCommerce order from invoice…**. The draft is saved first;
 a separate confirmation displays old/new financial values and status. Only
 **Confirm overwrite order** sends the financial write. This supports paid and
@@ -129,3 +130,23 @@ confirmation; the plugin replays the recorded outcome rather than writing again.
 Deploy plugin 1.2.0 on the configured store before the new Admin files. No new
 SQL table or environment variable is required when existing invoice and plugin
 operation tables are installed. See root `INVOICE_ORDER_TOTAL_DEPLOYMENT_20261223.md`.
+
+## Calculated total and automatic decision (2026-12-30)
+
+The grand total is read-only and derived from product totals minus discount plus
+fees, shipping and tax, in browser and server. Submitted or old manually stored
+grand totals are ignored; the breakdown is authoritative. A negative/out-of-range
+result or stale line/currency data blocks Save/PDF. Quantities remain fixed.
+
+On Save or Download PDF, a changed total opens one old/new decision panel.
+**Keep original order and continue** finishes the original action without writing
+Woo financials or an order note. **Confirm overwrite order** uses the existing
+full-breakdown, eligibility, audit and retry safeguards and then finishes Save/PDF.
+Only a successful confirmed overwrite adds a private note with invoice number,
+Admin identity, currency, old/new totals and operation ID. Retries do not duplicate it.
+
+Invoice-only completion stays available when the overwrite endpoint is missing or
+the order is ineligible; confirmation is disabled with a reason. Existing pending
+confirmations must be resolved before preparing another. PDF rendering succeeds
+before draft saving or the requested order mutation. This requires plugin 1.2.1
+for the enhanced note; no schema change. Root rollout: `INVOICE_CALCULATED_TOTAL_20261230.md`.

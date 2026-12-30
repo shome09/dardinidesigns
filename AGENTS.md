@@ -163,6 +163,19 @@
 
 ## Workspace documentation history
 
+### 2026-12-30: Calculate invoice totals and confirm original-order changes
+
+- Invoice total derives from editable components; Save/PDF prompt on a changed
+  total and resume either invoice-only or confirmed full order overwrite.
+  Private notes are written only for successful confirmed operations.
+- Synced shared Admin changes, independently logged and rebuilt Admin ZIPs.
+  Updated plugin note identity, docs and Laravel parity rules without authorising
+  migration implementation. Full inventory: `INVOICE_CALCULATED_TOTAL_20261230.md`.
+- Validation: calculation red/green, HTTP/PDF/decision/browser/persistence and
+  isolated legacy/HPOS note/retry tests. `./bin/brew lgtm` is unavailable.
+- Deployment: none; plugin 1.2.1 first, then matched Admin runtime. No new SQL.
+
+
 ### 2026-12-23: Require refreshed environment ZIPs after tasks
 
 - Added persistent affected-app packaging rules and `package_environments.py`;

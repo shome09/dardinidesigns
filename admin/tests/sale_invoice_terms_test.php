@@ -29,7 +29,7 @@ if (sale_invoice_load_draft($conn, 'https://fixture.invalid', 123)['fields'] !==
 sale_invoice_save_terms_templates($conn, 'https://fixture.invalid', array_replace($templates,['builder'=>'Updated shared builder terms']), 'other-editor');
 if (sale_invoice_load_draft($conn, 'https://fixture.invalid', 123)['fields']['terms'] !== $templates['builder']) throw new RuntimeException('Template edits changed the saved invoice.');
 try {
-    $invalid = $fields; $invalid['amounts']['tax'] = '1.00';
+    $invalid = $fields; $invalid['amounts']['tax'] = '-1.00';
     sale_invoice_save_draft($conn, 'https://fixture.invalid', 123, $invalid, 'invalid-editor', $order);
     throw new RuntimeException('Unbalanced invoice saved.');
 } catch (InvalidArgumentException $expected) {}

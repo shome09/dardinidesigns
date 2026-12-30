@@ -24,16 +24,20 @@ try {
         $stockBefore = wc_get_product($invoiceProduct->get_id())->get_stock_quantity();
         $before = $callInvoice($order->get_id())->get_data();
         $key = wp_generate_uuid4(); $invoiceKeys[] = $key;
-        $payload = ['operation_id'=>$key, 'version'=>$before['version'], 'actor'=>'fixture-admin',
+        $payload = ['operation_id'=>$key, 'version'=>$before['version'], 'actor'=>'fixture-admin','invoice_number'=>'AUTO-123',
             'amounts'=>['currency'=>'USD','items'=>[$lineId=>'198.00'],'quantities'=>[$lineId=>'2'],
                 'discount'=>'17.00','fees'=>'2.00','shipping'=>'5.00','tax'=>'12.00','total'=>'200.00']];
         $response = $callInvoice($order->get_id(),$payload);
         expectBatch($response->get_status() === 200, 'Invoice overwrite failed: ' . wp_json_encode($response->get_data()));
         $after = $callInvoice($order->get_id())->get_data();
+        $notes=wc_get_order_notes(['order_id'=>$order->get_id(),'type'=>'internal']);
+        expectBatch((bool) array_filter($notes,static fn($note)=>str_contains($note->content,'Invoice AUTO-123 financial overwrite')), 'Private invoice note missing.');
+        $noteCount=count($notes);
         expectBatch(!wc_get_order($order->get_id())->get_items('coupon'), 'Coupon-derived discount was not replaced.');
         expectBatch($after['snapshot']['total'] === '200.00' && Dardini_Invoice_Financials::minor((string) $after['snapshot']['discount'], 2) === 1700, 'Invoice financials not persisted.');
         expectBatch($after['snapshot']['status'] === $status && wc_get_product($invoiceProduct->get_id())->get_stock_quantity() === $stockBefore, 'Invoice overwrite changed status or stock.');
         expectBatch($callInvoice($order->get_id(),$payload)->get_data() === $response->get_data(), 'Invoice retry did not replay.');
+        expectBatch(count(wc_get_order_notes(['order_id'=>$order->get_id(),'type'=>'internal']))===$noteCount,'Retry duplicated the private note.');
         $payload['operation_id'] = wp_generate_uuid4();
         expectBatch($callInvoice($order->get_id(),$payload)->get_status() === 409, 'Stale order snapshot accepted.');
         $payload['version'] = $after['version']; $payload['amounts']['total']='201.00';

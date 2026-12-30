@@ -13,7 +13,7 @@ sale_invoice_require_balanced($order, $fields);
 $html = sale_invoice_html($order, $fields);
 if (!str_contains($html, 'USD 95.10') || !str_contains($html, 'USD 13.03') || !str_contains($html, 'Invoice-only builder text')) throw new RuntimeException('Preview ignored financial/terms overrides.');
 if ($order['line_items'][0]['subtotal'] !== '100.10') throw new RuntimeException('Order data was mutated.');
-foreach ([['tax'=>'12.03'], ['items'=>['999'=>'115.30']], ['currency'=>'JPY']] as $override) {
+foreach ([['items'=>['999'=>'115.30']], ['currency'=>'JPY']] as $override) {
     try {
         sale_invoice_require_balanced($order, array_replace($fields, ['amounts'=>array_replace($fields['amounts'],$override)]));
         throw new RuntimeException('Unbalanced/stale invoice was accepted.');
@@ -46,13 +46,9 @@ if (sale_invoice_model($order, $fields)['total'] !== 12533) throw new RuntimeExc
 try { sale_invoice_validate_fields(array_replace($fields,['terms_template'=>'unknown'])); throw new RuntimeException('Unknown template accepted.'); } catch (InvalidArgumentException $expected) {}
 echo "Invoice overrides, reconciliation, stale lines, precision, signed fees, terms snapshot and legacy tests passed.\n";
 
-$edited = $fields; $edited['amounts']['total'] = '150.33'; $edited['amounts']['tax'] = '42.03';
-sale_invoice_require_balanced($order, $edited);
-if (sale_invoice_model($order, $edited)['total'] !== 15033) throw new RuntimeException('Editable invoice total ignored.');
-$latest = $order; $latest['total'] = '999.99';
-sale_invoice_require_balanced($latest, $edited);
-foreach (['-1','1e3','1.001',[],null] as $value) {
-    $bad = $edited; $bad['amounts']['total'] = $value;
-    try { sale_invoice_require_balanced($order, $bad); throw new RuntimeException('Invalid invoice total accepted.'); } catch (InvalidArgumentException $expected) {}
-}
-echo "Editable invoice total and order independence passed.\n";
+$edited = $fields; $edited['amounts']['total'] = 'tampered'; $edited['amounts']['tax'] = '42.03';
+$model = sale_invoice_require_balanced($order, $edited);
+if ($model['total'] !== 15033) throw new RuntimeException('Invoice total was not calculated independently of submitted total.');
+$edited['amounts']['fees']='-999.00';
+try { sale_invoice_require_balanced($order,$edited); throw new RuntimeException('Negative calculated total accepted.'); } catch (InvalidArgumentException $expected) {}
+echo "Calculated total and tamper protection passed.\n";

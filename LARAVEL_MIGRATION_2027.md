@@ -266,8 +266,9 @@ Verified → User accepted → Live → Legacy retired. Never skip states by inf
   customer without an explicit mapping. Preserve all source identifiers.
 - Keep currency-aware decimal/minor-unit calculations; do not introduce binary
   floating-point rounding into persisted financial reconciliation.
-- Invoice equation: product totals − discount + fees + shipping + tax = edited
-  invoice total. Default invoice actions do not change WooCommerce; preserve the
+- Invoice equation: product totals − discount + fees + shipping + tax = calculated
+  invoice total. Grand total is read-only; Save/PDF prompt when it differs from WooCommerce;
+  Keep original writes neither order financials nor notes; preserve the
   separate confirmed full-breakdown overwrite for paid/unpaid orders, excluding
   cancelled/refunded orders, with conflict checks, audit snapshots and safe retries. Fees may be signed. Keep currency/quantity/line checks,
   read-only refunds, preview/save differences and previous-draft preservation.

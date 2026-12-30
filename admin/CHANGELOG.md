@@ -5,6 +5,20 @@ See the [workspace map](../REPOSITORY_MAP.md) and
 [logging instructions](../AGENTS.md). Newest entries first; dates use
 Asia/Kolkata. This log starts on 2026-12-15 and does not reconstruct earlier work.
 
+## 2026-12-30: Calculate invoice totals and ask on Save/PDF
+
+- Total is now read-only and computed from the editable breakdown on client and
+  server, ignoring submitted/manual totals. Save/PDF with a different order total
+  shows one confirmation; Keep original finishes invoice-only with no order note.
+- Confirm overwrite resumes Save/PDF through the existing locked/idempotent flow.
+  Unavailable/ineligible overwrite does not prevent invoice-only completion.
+  Plugin 1.2.1 enhances the private note only after a successful confirmation.
+- Updated calculation, HTTP/PDF/decision, persistence and browser regressions and
+  operator docs. Isolated legacy/HPOS tests cover private note contents/replay.
+  Full checks/files/packages/rollout: root `INVOICE_CALCULATED_TOTAL_20261230.md`.
+- Synced shared task files; rebuilt the two Admin ZIPs. Deployment: none. No SQL
+  or private setting changes. `./bin/brew lgtm` is unavailable in this workspace.
+
 ## 2026-12-23: Load browser error reporting after session close
 
 - `auth.php` now prepares/persists the browser CSRF token after successful Admin
